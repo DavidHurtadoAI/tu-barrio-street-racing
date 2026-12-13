@@ -14,6 +14,7 @@ const accessible = {
   driveLimit: 0.845,
   cornerLimit: 0.32,
   handSlip: 0.145,
+  handDelay: 0.55,
   driftSustain: 0.54,
 }
 const sport = {
@@ -25,6 +26,7 @@ const sport = {
   driveLimit: 0.9425,
   cornerLimit: 0.45,
   handSlip: 0.215,
+  handDelay: 0.4,
   driftSustain: 0.65,
 }
 const fraction = (x: number) => Math.min(1, Math.max(0, x))
@@ -65,19 +67,29 @@ export function streetAssist(s: Car, input: Input, race: Race): Input {
   return { ...input, turn, gas, brake }
 }
 
-// Only change the driver's commands. The tires still determine the yaw moment.
+// Driving aids act through steering, traction and stability control.
 export function commands(s: Car, input: Input, mu: number, assist: number) {
   const profile = assist === 1 ? accessible : sport
   const speed = Math.abs(s.u)
   const wheelbase = coupe.front + coupe.rear
-  // Keep the initial handbrake rotation. If the driver holds it, restore
-  // lateral grip first, then help countersteer before the car goes sideways.
+  // Catch a short tap. A sustained pull gradually locks the rear axle
+  // and leaves countersteering to the driver.
+  const handAssist = 1 - fraction((s.handTime - profile.handDelay) / 0.32)
   const rearSlip = Math.atan2(s.v - coupe.rear * s.yaw, Math.max(3.2, speed))
-  const release = !input.hand && rearSlip * s.handSlide < 0 ? Math.abs(s.handSlide) : 0
+  // Only catch a spin after a sustained pull. Keep the usual throttle
+  // and steering control for a short tap or a shallow slide.
+  const sideways = s.u < 0 || Math.abs(s.v) > 0.7 * speed
+  const spinning = sideways || Math.abs(s.yaw) > 3 || Math.abs(rearSlip) > 0.7
+  const catchSpin =
+    !input.hand &&
+    (s.catchingSpin || (s.handTime > profile.handDelay && spinning)) &&
+    (Math.abs(s.yaw) > 0.1 || Math.abs(s.v) > 0.25)
+  const release = !input.hand && !catchSpin && rearSlip * s.handSlide < 0 ? Math.abs(s.handSlide) : 0
   const slide = Math.max(s.slide, release)
-  const catchHand = input.hand ? fraction((Math.abs(rearSlip) - 0.34) / 0.23) : 1
-  const handSteer = input.hand ? fraction((Math.abs(rearSlip) - 0.39) / 0.36) : 1
-  const gripBlend = catchHand * fraction((speed - 5) / 3.5)
+  const catchHand = input.hand ? handAssist * fraction((Math.abs(rearSlip) - 0.34) / 0.23) : 1
+  const handSteer = input.hand ? handAssist * fraction((Math.abs(rearSlip) - 0.39) / 0.36) : 1
+  const gripSpeed = catchSpin ? Math.hypot(s.u, s.v) : speed
+  const gripBlend = catchHand * fraction((gripSpeed - 5) / 3.5)
   const lateralGrip =
     coupe.lowSpeedGrip + (coupe.lateralGrip - coupe.lowSpeedGrip) * gripBlend + (input.hand ? 0 : s.slide * 3)
   const lateralLimit = 9.81 * mu * lateralGrip
@@ -122,9 +134,10 @@ export function commands(s: Car, input: Input, mu: number, assist: number) {
   const traction = profile.driveLimit - (profile.driveLimit - profile.cornerLimit) * activity
   const drive = fraction(traction + 0.8 * slide) * (1 - fraction(excess / (0.075 + slide * 0.25)))
   const rearBrake = 0.91 - 0.52 * Math.max(activity, fraction(excess / 0.05))
-  const handBrake = 0.999 - 0.7 * fraction((Math.abs(rearSlip) - profile.handSlip) / 0.12)
+  const handBrake = 0.999 - 0.7 * handAssist * fraction((Math.abs(rearSlip) - profile.handSlip) / 0.12)
   return {
-    steer,
+    catchSpin,
+    steer: catchSpin ? 0 : steer,
     rate: unwinding ? profile.returnRate : profile.turnRate,
     drive,
     straight,

@@ -15,7 +15,7 @@ Pulsa "Correr" para salir en la calle de Hermosilla. Las flechas amarillas seña
 | W o ↑ | Acelerar |
 | S o ↓ | Frenar y luego dar marcha atrás |
 | A y D o ← y → | Girar |
-| Espacio | Freno de mano. Da un toque al girar para cerrar la curva |
+| Espacio | Freno de mano. Toca para cerrar la curva o mantén pulsado para hacer un trompo |
 | R | Volver al último control válido |
 | T | Telemetría |
 | Rueda del ratón, + y - | Acercar y alejar la cámara, también con los botones bajo la pausa |
@@ -45,7 +45,7 @@ Abre "Mis circuitos" en la pantalla principal. Puedes seguir editando un borrado
 
 Los circuitos se guardan en IndexedDB, en el perfil del navegador y el origen desde el que juegas. La web pública y la versión local de "Jugar.cmd" (http://127.0.0.1:4174/) tienen bibliotecas independientes. Los circuitos se perderán si borras los datos del sitio o cierras una sesión privada. No hay sincronización entre equipos.
 
-## Conducción en la versión 0.3.2
+## Conducción en la versión 0.3.3
 
 Sport es el modo inicial. Elige Accesible en la portada si tienes poca experiencia con los juegos de carreras. También puedes cambiar el modo en la pantalla de pausa o al configurar un circuito.
 
@@ -59,11 +59,15 @@ La cámara se aleja suavemente al ganar velocidad. A 60 km/h ves un 23 % más de
 
 Las ruedas giran hasta 58° en maniobras. Para corregir la trayectoria, da un toque de dirección. Para derrapar, mantén la dirección y el gas al entrar en la curva. A unos 45-55 km/h prueba con medio segundo para una esquina de 90°. Levanta el pie para reducir la deriva o suelta la dirección cuando el morro apunte a la salida. El coche recupera el agarre por sí solo. Puedes enlazar curvas cambiando directamente de lado. El derrape se atenúa al arrancar y a velocidades altas.
 
-Pulsa Esc para cambiar de perfil durante la carrera o en el laboratorio. El cambio se conserva al reiniciar la vuelta. Accesible anticipa el contravolante y reduce más el par al girar. Sport permite una deriva mayor antes de corregir. En ambos perfiles la dirección responde más deprisa y los frenos reservan agarre lateral al entrar en curva. Da un toque de Espacio al girar para cerrar la curva con el freno de mano. Si lo mantienes pulsado y el coche se cruza demasiado, el contravolante vuelve a actuar de forma progresiva.
+Pulsa Esc para cambiar de perfil durante la carrera o en el laboratorio. El cambio se conserva al reiniciar la vuelta. Accesible anticipa el contravolante y reduce más el par al girar. Sport permite una deriva mayor antes de corregir. En ambos perfiles la dirección responde más deprisa y los frenos reservan agarre lateral al entrar en curva.
 
-Al soltar Espacio, mantén el acelerador para prolongar el derrape. Da toques de dirección hacia el interior para cerrar la curva o hacia el lado contrario para abrirla. Si quieres que la trasera recupere el agarre antes, suelta el acelerador. Sport permite sostener el derrape algo más que Accesible. El efecto se atenúa a velocidades muy bajas y muy altas.
+Da un toque de Espacio al girar para cerrar la curva con el freno de mano. Si lo mantienes pulsado durante el derrape, las ayudas se retiran progresivamente y puedes hacer un trompo aunque sueltes la dirección. Prueba en el laboratorio a 60 km/h. En Sport las ayudas empiezan a retirarse a los 0,4 segundos y en Accesible a los 0,55.
 
-## Alcance de 0.3.2
+Si el coche ya está haciendo un trompo, suelta Espacio para cortar el giro. El coche conserva algo de inercia y puede seguir deslizando de lado o hacia atrás mientras recupera el agarre.
+
+Tras un toque corto de Espacio, mantén el acelerador para prolongar el derrape. Da toques de dirección hacia el interior para cerrar la curva o hacia el lado contrario para abrirla. Si quieres que la trasera recupere el agarre antes, suelta el acelerador. Sport permite sostener el derrape algo más que Accesible. El efecto se atenúa a velocidades muy bajas y muy altas.
+
+## Alcance de 0.3.3
 
 - Circuitos urbanos cerrados al tráfico. Se permiten ambos sentidos y se excluyen puentes y túneles de la ruta. El modelo es plano. Se interpretan vías y contornos simples, sin reconstrucción completa de relaciones multipolígono. Las alturas se comprimen y se estiman con una semilla cuando faltan datos. Pendientes los estilos regionales y los tejados detallados.
 - Modelo bicicleta con dos ejes, saturación combinada, transferencia longitudinal, motor y cambio automático simplificados. Los perfiles Accesible y Sport modifican la dirección y el par disponible. Sin simulación individual del bloqueo de cada rueda. Colisiones por impulso con edificios y barreras. Árboles decorativos.

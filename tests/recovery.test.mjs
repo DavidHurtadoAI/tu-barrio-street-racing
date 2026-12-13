@@ -21,7 +21,7 @@ for (const [mode, assist] of [
   for (const [scenario, frames, handFrames, brake, deadline] of [
     ['el acelerador a fondo', 30, 0, 0, 33],
     ['toque de freno de mano', 36, 12, 0, 33],
-    ['freno de mano sostenido', 42, 42, 0, 48],
+    ['freno de mano soltado antes del trompo', 42, 30, 0, 48],
     ['freno de pie', 45, 0, 1, 40],
   ]) {
     test(mode + ' recupera los 60 km/h tras girar con ' + scenario, () => {

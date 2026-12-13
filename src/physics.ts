@@ -17,6 +17,8 @@ export function spawn(p: P, angle: number) {
     gas: 0,
     brake: 0,
     hand: false,
+    handTime: 0,
+    catchingSpin: false,
     rpm: 900,
     gear: 1,
     ax: 0,
@@ -166,6 +168,7 @@ function slideWindow(s: Car, input: Input) {
 export function tick(s: Car, input: Input, terrain: Terrain | string, assist = sportAssist) {
   const speed = Math.abs(s.u)
   s.hand = input.hand
+  if (input.hand) s.handTime += step
   s.surface = typeof terrain === 'string' ? terrain : terrain.at(s)
   const [mu, roll] = surface[s.surface] ?? surface.asphalt
   // Build reserve under cornering load and release it as the tires straighten.
@@ -191,7 +194,10 @@ export function tick(s: Car, input: Input, terrain: Terrain | string, assist = s
       ? 0
       : approach(s.launchTurn, turningStart ? input.gas : 0, step * (turningStart ? 6 : 2))
   const aids = commands(s, input, mu, assist)
-  s.slide = slideWindow(s, input)
+  if (!input.hand) s.handTime = 0
+  s.catchingSpin = aids.catchSpin
+  if (s.catchingSpin) s.handSlide = 0
+  s.slide = s.catchingSpin ? 0 : slideWindow(s, input)
   s.steer = approach(s.steer, aids.steer, step * aids.rate)
   // Fade before the first upshift and reserve grip for steering.
   const launch = s.launching ? input.gas * aids.launchDrive * clamp((14 - pace) / 8, 0, 1) : 0
@@ -233,6 +239,7 @@ export function tick(s: Car, input: Input, terrain: Terrain | string, assist = s
   const driveGrip = 1 + (car.driveGrip - 1 + 1.65 * s.slide) * forward + boost * traction
   const power = (drive * ratio * car.final * torque * (1 + boost) * 0.89) / car.wheel
   const { mass: m, front: a, rear: b } = car
+  const maxMoment = mu * m * 9.81 * car.lateralGrip * (a + b) * 0.5
   // Local substeps keep lateral forces and impacts stable near rest and at speed.
   const steps = speed > 29 ? 4 : 2,
     dt = step / steps
@@ -264,7 +271,7 @@ export function tick(s: Car, input: Input, terrain: Terrain | string, assist = s
       )
     }
     // Keep a small restoring force inside the slide window, then progressively
-    // recover normal stiffness. Yaw always comes from the two axle forces.
+    // recover normal stiffness.
     const deflection = ar - clamp(ar, -slide, slide) * 0.94
     const flex = clamp(deflection, -0.115, 0.115) * aids.slideBlend
     const effectiveSlip = deflection - flex * (1 - car.slideStiffness / car.rearStiffness)
@@ -274,7 +281,13 @@ export function tick(s: Car, input: Input, terrain: Terrain | string, assist = s
     const frontY = fy * cs + fx * sn
     const ax = (rx + fx * cs - fy * sn - car.drag * u * Math.abs(u)) / m - roll * 9.81 * stop
     const ay = (frontY + ry) / m
-    s.yaw += (dt * (a * frontY - b * ry)) / car.inertia
+    const tireMoment = a * frontY - b * ry
+    // On release the stability control counters the spin with a limited
+    // moment. The car keeps sliding and settles at its current heading.
+    const stabilizer = s.catchingSpin
+      ? clamp(-car.inertia * 30 * w - tireMoment, -maxMoment, maxMoment)
+      : 0
+    s.yaw += (dt * (tireMoment + stabilizer)) / car.inertia
     s.angle += s.yaw * dt
     const co = Math.cos(w * dt),
       si = Math.sin(w * dt)
@@ -290,7 +303,7 @@ export function tick(s: Car, input: Input, terrain: Terrain | string, assist = s
     s.fy = fy
     s.ry = ry
     s.spin += (s.u * dt) / car.wheel
-    const moving = Math.min(1, speed / 5)
+    const moving = Math.min(1, pace / 5)
     s.rearSlip = Math.abs(ar) * moving
     s.slip = Math.max(Math.abs(af) * moving, s.rearSlip, input.hand ? 0.4 * moving : 0)
     if (typeof terrain !== 'string') terrain.collide(s)

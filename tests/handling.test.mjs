@@ -240,6 +240,66 @@ for (const [mode, assist] of [
     }
   })
 
+  test(mode + ' hace un trompo al mantener Espacio aunque se suelte la dirección', () => {
+    for (const turn of [-1, 1]) {
+      for (const road of ['asphalt', 'grass']) {
+        const start = spawn({ x: 0, y: 0 }, 0)
+        const straight = { ...fullGas, turn: 0 }
+        for (let i = 0; i < 180 && start.u < 60 / 3.6; i++) tick(start, straight, road, assist)
+        assert.ok(start.u >= 60 / 3.6)
+        for (let i = 0; i < 18; i++) tick(start, { ...fullGas, turn, hand: true }, road, assist)
+        for (const steering of [turn, 0]) {
+          const s = { ...start }
+          const hold = { ...fullGas, turn: steering, hand: true }
+          // A tight circle is not a spin. The car must slide backwards while still rotating.
+          let backwards = false
+          for (let i = 18; i < 120; i++) {
+            tick(s, hold, road, assist)
+            if (s.u < -2 && s.yaw * turn > 1) backwards = true
+          }
+          assert.ok(backwards && s.angle * turn > Math.PI)
+          for (let i = 0; i < 120; i++) tick(s, hold, road, assist)
+          assert.ok(Math.hypot(s.u, s.v) < 0.1 && Math.abs(s.yaw) < 0.05)
+          for (let i = 0; i < 60; i++) tick(s, straight, road, assist)
+          assert.ok(s.u > 10 && Math.abs(s.yaw) < 0.05)
+        }
+      }
+    }
+  })
+
+  test(mode + ' corta el trompo al soltar Espacio de lado o hacia atrás', () => {
+    for (const turn of [-1, 1]) {
+      for (const road of ['asphalt', 'grass']) {
+        const start = spawn({ x: 0, y: 0 }, 0)
+        const straight = { ...fullGas, turn: 0 }
+        for (let i = 0; i < 180 && start.u < 60 / 3.6; i++) tick(start, straight, road, assist)
+        for (let frame = 1; frame <= 84; frame++) {
+          tick(start, { ...fullGas, turn, hand: true }, road, assist)
+          if (![54, 60, 72, 84].includes(frame)) continue
+          assert.ok(start.yaw * turn > 3)
+          for (const gas of [0, 1]) {
+            const s = { ...start }
+            for (let i = 1; i <= 60; i++) {
+              tick(s, { ...straight, gas }, road, assist)
+              assert.ok(Math.abs(s.angle - start.angle) < 20 * deg)
+              if (i >= 12) assert.ok(Math.abs(s.yaw) < 0.15)
+            }
+            assert.ok(!s.catchingSpin)
+          }
+        }
+      }
+    }
+  })
+
+  test(mode + ' frena en recta sin iniciar un trompo por mantener Espacio', () => {
+    const s = spawn({ x: 0, y: 0 }, 0)
+    s.u = 15
+    for (let i = 0; i < 300; i++) tick(s, { ...fullGas, turn: 0, hand: true }, 'asphalt', assist)
+    assert.ok(Math.abs(s.u) < 0.1)
+    assert.equal(s.angle, 0)
+    assert.equal(s.y, 0)
+  })
+
   test(mode + ' deja deslizar la trasera al soltar Espacio y recupera el agarre al levantar el pie', () => {
     for (const road of ['asphalt', 'grass']) {
       for (const turn of [-1, 1]) {

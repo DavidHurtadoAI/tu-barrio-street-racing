@@ -270,7 +270,7 @@ export class Renderer {
       height = Math.max(b.y - a.y, (b.x - a.x) / aspect) * 1.32
     } else {
       const speed = Math.hypot(s.u, s.v)
-      const braking = s.u > 0 ? Math.max(s.brake, s.hand ? 0.7 : 0) : 0
+      const braking = Math.max(s.u > 0 ? s.brake : 0, s.hand ? 0.7 : 0)
       height = this.zoom.height(speed, braking, dt, this.mode !== mode)
       // Limit look-ahead at high speed, especially on narrow screens at full zoom.
       const lead = Math.min(0.58, (0.32 * height * Math.min(1, aspect)) / Math.max(1, speed))
