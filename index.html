@@ -1,0 +1,248 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Tu Barrio Street Racing</title>
+    <meta name="description" content="Diseña un circuito en las calles de tu barrio y corre contra el crono. Juega con el teclado en el navegador." />
+    <link rel="license" href="./avisos.txt" />
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath fill='%23ffcb22' d='M9 5H30L26 12H20L14 28H5L11 12H5Z'/%3E%3C/svg%3E"
+    />
+  </head>
+  <body data-mode="loading">
+    <div id="stage"></div>
+    <svg style="display: none" xmlns="http://www.w3.org/2000/svg">
+      <symbol id="pin" viewBox="0 0 24 24">
+        <path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 1 1 16 0Z" />
+        <circle cx="12" cy="10" r="3" />
+      </symbol>
+      <symbol id="arrow" viewBox="0 0 24 24"><path d="M3 12h17M13 4l8 8-8 8" /></symbol>
+      <symbol id="mapicon" viewBox="0 0 24 24">
+        <path d="m2 6 7-3 6 3 7-3v15l-7 3-6-3-7 3zM9 3v15m6-12v15" />
+      </symbol>
+      <symbol id="folder" viewBox="0 0 24 24">
+        <path d="M2 6a2 2 0 0 1 2-2h6l2 3h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2zM2 10h20" />
+      </symbol>
+      <symbol id="labicon" viewBox="0 0 24 24">
+        <path d="M8 3h8m-6 0v7L4 20q0 1 1 1h14q1 0 1-1L14 10V3M8 14h8" />
+      </symbol>
+      <symbol id="audio" viewBox="0 0 24 24">
+        <path d="M3 9h4l5-4v14l-5-4H3zM16 8q4 4 0 8m3-11q7 7 0 14" />
+      </symbol>
+      <symbol id="mute" viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3zM16 9l6 6m0-6-6 6" /></symbol>
+      <symbol id="dice" viewBox="0 0 24 24">
+        <path d="M3 6h3c6 0 6 12 12 12h3m-4-4 4 4-4 4M3 18h3q2 0 4-3m4-6q2-3 4-3h3m-4-4 4 4-4 4" />
+      </symbol>
+      <symbol id="dial" viewBox="0 0 24 24">
+        <path d="M4 19a10 10 0 1 1 16 0ZM12 14l5-6M5 12h1m6-8v2M7 7l1 1" />
+        <circle cx="12" cy="14" r="1.5" />
+      </symbol>
+      <symbol id="wheel" viewBox="0 0 24 24">
+        <circle cx="12" cy="12" r="10" />
+        <path d="M2 11q10-4 20 0M3 13q7 0 8 9m2 0q1-9 8-9" />
+        <circle cx="12" cy="13" r="1" />
+      </symbol>
+    </svg>
+    <header>
+      <div class="brand"><i></i>TBSR</div>
+      <div class="actions">
+        <button id="lab">
+          <svg><use href="#labicon" /></svg>Laboratorio</button
+        ><button id="sound" aria-label="Silenciar sonido">
+          <svg><use href="#audio" /></svg>
+        </button>
+      </div>
+    </header>
+    <main id="home">
+      <div class="eyebrow"><i></i> Contrarreloj</div>
+      <h1>TU BARRIO<span>STREET RACING</span></h1>
+      <div id="card">
+        <div class="details">
+          <div class="place">
+            <svg><use href="#pin" /></svg><strong id="place"></strong>
+          </div>
+          <div id="street"></div>
+          <div class="numbers"><b id="length"></b><em></em><b id="turns"></b><em></em><b id="laps"></b></div>
+        </div>
+        <button id="preview" title="Vista aérea del circuito" aria-label="Vista aérea del circuito">
+          <canvas id="outline"></canvas><span>↗</span>
+        </button>
+      </div>
+      <div class="profiles" role="group" aria-label="Modo de conducción" aria-describedby="profileHelp">
+        <button id="sport" aria-pressed="true">
+          <svg><use href="#dial" /></svg>Sport
+        </button>
+        <button id="accessible" aria-pressed="false">
+          <svg><use href="#wheel" /></svg>Accesible
+        </button>
+      </div>
+      <p class="profileHelp" id="profileHelp"></p>
+      <div class="row">
+        <button id="start" class="primary">
+          Correr <svg><use href="#arrow" /></svg></button
+        ><button id="shuffle" title="Generar otro recorrido" aria-label="Generar otro recorrido">
+          <svg><use href="#dice" /></svg>
+        </button>
+      </div>
+      <div class="homeLinks">
+        <button id="choose">
+          <svg><use href="#mapicon" /></svg><span id="chooseLabel">Cambiar ubicación</span>
+        </button>
+        <button id="library"><svg><use href="#folder" /></svg>Mis circuitos</button>
+      </div>
+    </main>
+    <aside id="driftTip">
+      <h2>Derrapa para salir más rápido</h2>
+      Si vas muy rápido, frena con <kbd>↓</kbd> antes de la curva. Al girar, da un toque de freno de mano
+      (<kbd>Espacio</kbd>) para derrapar y apuntar antes hacia la salida. Mantén el gas y ajusta el derrape con la dirección.
+    </aside>
+    <section id="select">
+      <div id="map"></div>
+      <div id="settings">
+        <button type="button" class="back">← Volver</button>
+        <h2>Elige tu barrio</h2>
+        <form id="search" role="search">
+          <input type="search" id="placeQuery" placeholder="Ciudad, barrio o calle" aria-label="Ciudad, barrio o calle" autocomplete="off" required maxlength="160" />
+          <button type="submit">Buscar</button>
+        </form>
+        <div id="searchStatus" role="status"></div>
+        <div id="matches"></div>
+        <form id="options">
+        <p id="selection"></p>
+        <div id="message" role="alert"></div>
+        <button type="submit" id="design"><svg><use href="#mapicon" /></svg>Diseñar circuito <span>→</span></button>
+        <div class="fields">
+          <label>Latitud<input id="lat" type="number" step="any" min="-85" max="85" required /></label
+          ><label>Longitud<input id="lon" type="number" step="any" min="-180" max="180" required /></label>
+        </div>
+        <button type="button" id="sample">Madrid · Muestra local</button>
+        <label
+          >Distancia aproximada<select id="distance">
+            <option value="800">800 m</option>
+            <option value="1250" selected>1,25 km</option>
+            <option value="1800">1,8 km</option>
+            <option value="2400">2,4 km</option>
+            <option value="3000">3 km</option>
+          </select></label
+        >
+        <div class="fields">
+          <label>Vueltas<input id="count" type="number" value="1" min="1" max="9" required /></label
+          ><label>Semilla<input id="seed" type="number" min="1" max="9999999" value="2" required /></label>
+        </div>
+        <label
+          >Modo de conducción<select id="assist" aria-describedby="settingsHelp">
+            <option value=".35">Sport</option>
+            <option value="1">Accesible</option>
+          </select></label
+        >
+        <p class="profileHelp" id="settingsHelp"></p>
+        <label class="check"><input type="checkbox" id="expand" />Ampliar zona de búsqueda</label>
+        <button class="primary" type="submit">
+          Generar circuito <svg><use href="#arrow" /></svg>
+        </button>
+        </form>
+      </div>
+      <aside id="editor" aria-label="Editor de circuitos">
+        <div class="editTop">
+          <button type="button" id="editBack" class="back">← Ubicación</button>
+          <button id="fitRoute" title="Ver el recorrido completo">Encuadrar</button>
+        </div>
+        <div class="eyebrow"><i></i> Editor de circuitos</div>
+        <div class="fileRow">
+          <span id="fileName" role="status">Sin guardar</span>
+          <button id="saveRoute" disabled>Guardar</button>
+        </div>
+        <div class="editStats"><strong id="editLength"></strong><span id="editTurns"></span></div>
+        <div class="editStreet"><i></i><span id="editStart"></span></div>
+        <div aria-live="polite">
+          <h2 id="editTitle"></h2>
+          <p id="editHelp"></p>
+          <div id="editError" role="alert"></div>
+        </div>
+        <div id="directions"></div>
+        <div class="editButtons">
+          <button id="undoStep" title="Deshacer el último paso (Ctrl+Z)">↶ Deshacer</button>
+          <button id="clearRoute">Empezar de nuevo</button>
+        </div>
+        <button class="primary" id="finishRoute"></button>
+        <div id="editNote"></div>
+      </aside>
+    </section>
+    <dialog id="saveDialog" aria-labelledby="saveTitle">
+      <form id="saveForm">
+        <div class="eyebrow"><i></i> Mis circuitos</div>
+        <h2 id="saveTitle">Guardar circuito</h2>
+        <label>Nombre del circuito
+          <input id="routeName" required maxlength="60" autocomplete="off" placeholder="Ponle un nombre" autofocus />
+        </label>
+        <p id="saveInfo"></p>
+        <p id="saveError" role="alert"></p>
+        <button id="saveConfirm" class="primary" type="submit">Guardar</button>
+        <div class="dialogActions">
+          <button id="cancelSave" type="button">Cancelar</button>
+          <button id="saveCopy" type="submit" hidden>Guardar una copia</button>
+        </div>
+      </form>
+    </dialog>
+    <dialog id="libraryDialog" aria-labelledby="libraryTitle">
+      <div class="libraryHeader">
+        <h2 id="libraryTitle">Mis circuitos</h2>
+        <button id="closeLibrary" aria-label="Cerrar biblioteca">×</button>
+      </div>
+      <p>Guardados en este navegador. Cierra la vuelta de un borrador para poder correr.</p>
+      <div id="libraryError" role="alert"></div>
+      <div id="circuitList"></div>
+    </dialog>
+    <div id="overview"><button class="back">← Volver</button><canvas id="overviewCanvas"></canvas></div>
+    <section id="hud">
+      <div class="clock"><small id="lap"></small><b id="time"></b><span id="best"></span></div>
+      <div id="courseName"></div>
+      <button id="pause" aria-label="Pausa">Ⅱ</button>
+      <div id="zoom" role="group" aria-label="Zoom de la cámara">
+        <button id="zoomIn" aria-label="Acercar cámara" title="Acercar cámara (+)">+</button>
+        <button id="zoomOut" aria-label="Alejar cámara" title="Alejar cámara (−)">−</button>
+      </div>
+      <canvas id="mini"></canvas>
+      <div class="speed">
+        <div><b id="speed">0</b> KM/H <strong id="gear">1</strong></div>
+        <div class="tach"><div id="rpm"></div></div>
+      </div>
+      <pre id="stats"></pre>
+      <div id="hint"></div>
+      <div id="go"></div>
+    </section>
+    <div id="modal">
+      <article>
+        <div class="eyebrow">Contrarreloj</div>
+        <h2 id="modalTitle"></h2>
+        <p id="result"></p>
+        <label id="profileLabel"
+          >Modo de conducción
+          <select id="pausedAssist" aria-describedby="pausedHelp">
+            <option value=".35">Sport</option>
+            <option value="1">Accesible</option>
+          </select>
+        </label>
+        <p class="profileHelp" id="pausedHelp"></p>
+        <button id="resume" class="primary">Continuar</button><button id="restart">Reiniciar</button
+        ><button id="exit">Menú principal</button>
+      </article>
+    </div>
+    <footer>
+      <span id="keys"
+        ><kbd>↑</kbd><kbd>←</kbd><kbd>↓</kbd><kbd>→</kbd> Conducir　 <kbd>Espacio</kbd> Freno de mano　
+        <kbd>R</kbd> Recolocar　 <kbd>Esc</kbd> Pausa</span
+      ><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener"
+        >© OpenStreetMap contributors</a
+      >
+    </footer>
+    <div id="loading">
+      <div class="brand"><i></i>TBSR</div>
+      <p id="progress">Preparando Madrid…</p>
+      <button id="cancel">Cancelar</button>
+    </div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

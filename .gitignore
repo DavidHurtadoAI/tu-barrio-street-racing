@@ -1,0 +1,8 @@
+node_modules/
+dist/
+*.log
+/Tu Barrio Street Racer.md
+/AGENTS.md
+.env
+.env.*
+/.obsidian/
