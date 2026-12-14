@@ -45,13 +45,15 @@ Abre "Mis circuitos" en la pantalla principal. Puedes seguir editando un borrado
 
 Los circuitos se guardan en IndexedDB, en el perfil del navegador y el origen desde el que juegas. La web pública y la versión local de "Jugar.cmd" (http://127.0.0.1:4174/) tienen bibliotecas independientes. Los circuitos se perderán si borras los datos del sitio o cierras una sesión privada. No hay sincronización entre equipos.
 
-## Conducción en la versión 0.4.0
+## Conducción en la versión 0.5.0
 
 En Sport tú decides cuándo frenar. Para una esquina de 90°, prueba a entrar a unos 50 km/h. Suelta el freno, gira y vuelve a acelerar a medida que enderezas el coche. A más velocidad necesitarás más espacio para girar.
 
 Si estás empezando, elige Accesible. La ayuda ajusta la frenada según lo cerrada que sea la curva y te ayuda a mantener la trayectoria en las rectas. Cuando aparezca «¡Ahora!», deja de intervenir en los pedales. Gira hacia el lado indicado y acelera al salir. Si te desvías, pulsa R para volver al último control. Puedes cambiar de modo con Esc. En el laboratorio tú decides cuándo frenar en ambos modos.
 
-Para practicar el derrape, entra en el laboratorio, acelera hasta unos 55 km/h y empieza a girar. Pulsa Espacio medio segundo para sacar un poco la trasera o mantenlo un segundo para cruzar más el coche. Suelta Espacio y abre la dirección al salir de la curva. En Accesible el contravolante interviene antes.
+El marcador de rally indica hacia dónde gira la próxima curva y a cuántos metros está siguiendo el trazado. El número va del 1 (horquilla) al 6 (curva suave). Una curva de 90° es un 3. La barra se llena durante los últimos 100 metros.
+
+Para practicar el derrape, entra en el laboratorio, acelera hasta unos 55 km/h y empieza a girar. Pulsa Espacio medio segundo para sacar la trasera o mantenlo un segundo para cruzar más el coche. La estela de humo te muestra por dónde deslizan las ruedas traseras. Mantén el acelerador para que las ruedas delanteras sigan tirando del coche. Suelta Espacio y abre la dirección al salir de la curva. En Accesible el contravolante interviene antes.
 
 Ambos modos usan el mismo modelo de dos ejes. Un toque corto de dirección sirve para corregir la trayectoria. Mantén la tecla pulsada para cerrar la curva. Las ruedas giran hasta 61° en maniobras y el ángulo máximo disminuye con la velocidad. El agarre lateral extra aumenta en las curvas rápidas para poder cerrarlas sin derrapar. Al tirar del freno de mano se reduce y, al soltarlo, vuelve a medida que el coche recupera la trayectoria.
 
@@ -59,7 +61,7 @@ Al acelerar, las ruedas delanteras ayudan a las traseras a transmitir la potenci
 
 La cámara se aleja suavemente al ganar velocidad y se acerca al frenar. El ajuste automático respeta el zoom que elijas con el ratón o el teclado.
 
-## Alcance de 0.4.0
+## Alcance de 0.5.0
 
 - Circuitos urbanos cerrados al tráfico. Se permiten ambos sentidos y se excluyen puentes y túneles de la ruta. El modelo es plano. Se interpretan vías y contornos simples, sin reconstrucción completa de relaciones multipolígono. Las alturas se comprimen y se estiman con una semilla cuando faltan datos. Pendientes los estilos regionales y los tejados detallados.
 - Modelo bicicleta con dos ejes, saturación combinada, transferencia longitudinal, motor y cambio automático simplificados. Los perfiles Accesible y Sport modifican la dirección y el par disponible. Sin simulación individual del bloqueo de cada rueda. Colisiones por impulso con edificios y barreras. Árboles decorativos.

@@ -118,7 +118,8 @@ function pause(done = false) {
     'result',
     done
       ? 'Total ' + time(race.time) + ' · Mejor vuelta ' + time(race.best)
-      : 'Frena con ↓ antes de girar. Para derrapar, mantén Espacio en la curva y suéltalo para recuperar el agarre.\nR para recolocar · T para telemetría · Rueda del ratón o + y − para el zoom.',
+      : (lab ? '' : 'Próxima curva · 1 es la más cerrada y 6 la más abierta.\n') +
+        'Frena con ↓ antes de girar. Para derrapar, mantén Espacio en la curva y suéltalo para recuperar el agarre.\nR para recolocar · T para telemetría · Rueda del ratón o + y − para el zoom.',
   )
   el('resume').hidden = done
   el('profileLabel').hidden = done
@@ -138,6 +139,7 @@ function resume() {
   }
 }
 function rejoin() {
+  view.resetVehicleEffects()
   const p = race.reset
   s = spawn(p, p.angle)
   previous = { ...s }
@@ -218,8 +220,42 @@ function diagram(id: string) {
     ctx.restore()
   }
 }
+// Right-hand turns, mirrored for left-hand notes. The arrow tightens with the turn.
+const arrows = [
+  ['#ff7666', 'M10 42V19a13 13 0 0 1 26 0v13m-8-8 8 8 8-8'],
+  ['#ffa450', 'M9 42V20Q9 1 25 11L41 22m-13 2 13-2-2-13'],
+  ['#ffcf26', 'M9 42V24Q9 15 18 15H41M32 6l9 9-9 9'],
+  ['#d3ea50', 'M11 42V32Q11 22 20 18L38 10M25 5l13 5-5 13'],
+  ['#94ed82', 'M12 42V35Q12 27 19 21L35 7M22 6l13 1-1 13'],
+  ['#65efcd', 'M15 42V36Q15 28 20 21L31 6M18 8l13-2 2 13'],
+]
+const marker = el('paceNote')
+const arrow = marker.querySelector('path')!
+function paceNote() {
+  const note = lab ? undefined : race.upcoming(s, assist === 1, race.laps.length + 1 < laps)
+  if (!note) {
+    if (!marker.hidden) marker.hidden = true
+    return
+  }
+  const { turn, grade, meters, now } = note
+  if (marker.hidden || marker.dataset.bend !== String(turn * grade)) {
+    marker.hidden = false
+    marker.dataset.bend = String(turn * grade)
+    const [color, path] = arrows[grade - 1]
+    marker.style.setProperty('--note', color)
+    arrow.setAttribute('d', path)
+    arrow.setAttribute('transform', turn < 0 ? 'translate(48 0) scale(-1 1)' : '')
+    show('grade', String(grade))
+    show('turnSide', turn > 0 ? 'Derecha' : 'Izquierda')
+  }
+  const label = now ? '¡Ahora!' : meters + ' m'
+  if (el('turnDistance').textContent !== label) {
+    show('turnDistance', label)
+    marker.style.setProperty('--approach', String(now ? 1 : Math.max(0, 1 - meters / 100)))
+  }
+}
 function hud() {
-  show('courseName', lab ? 'Laboratorio · Asfalto / grava' : race.upcoming(s, assist === 1))
+  paceNote()
   const speed = Math.hypot(s.u, s.v) * 3.6
   const lap = lab ? 'PRUEBAS' : 'VUELTA ' + (1 + race.laps.length) + ' / ' + laps
   show('lap', lap + (assist === 1 ? ' · Accesible' : ' · Sport'))

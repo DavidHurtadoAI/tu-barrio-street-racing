@@ -962,6 +962,7 @@ dialog button {
 }
 .clock,
 .speed,
+#paceNote,
 #courseName,
 #stats,
 #hint,
@@ -988,6 +989,7 @@ dialog button {
   line-height: 1.2;
   font-variant-numeric: tabular-nums;
 }
+#paceNote,
 #courseName,
 #hint,
 #go {
@@ -998,6 +1000,58 @@ dialog button {
 #courseName {
   top: 24px;
   font-weight: 700;
+}
+#paceNote {
+  top: 24px;
+  display: flex;
+  align-items: center;
+  overflow: hidden;
+  padding: 0.65em 1em 0.85em;
+  gap: 0.4em;
+  pointer-events: none;
+  font-size: 16px;
+}
+#paceNote::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 0;
+  height: 4px;
+  background: var(--note);
+  transform: scaleX(var(--approach));
+  transform-origin: left;
+}
+#paceNote svg {
+  width: 3em;
+  height: 3em;
+  stroke: var(--note);
+  fill: none;
+  stroke-width: 6;
+  stroke-linejoin: round;
+}
+#paceNote b,
+#turnDistance {
+  font: italic 900 3.2em/1 var(--display);
+  color: var(--note);
+}
+#paceNote div {
+  border-left: 1px solid #ffffff47;
+  padding-left: 0.9em;
+  margin-left: 0.45em;
+  width: 5.9em;
+  text-align: left;
+}
+#turnSide {
+  text-transform: uppercase;
+  font-size: 0.8em;
+  letter-spacing: 0.05em;
+  font-weight: 700;
+}
+#turnDistance {
+  display: block;
+  font-size: 2em;
+  font-variant-numeric: tabular-nums;
+  color: white;
+  white-space: nowrap;
 }
 #pause {
   right: 24px;
@@ -1217,6 +1271,10 @@ article .primary {
   }
 }
 @media (max-width: 800px) {
+  #paceNote {
+    font-size: 12px;
+    top: 14px;
+  }
   #courseName {
     display: block;
     top: 16px;
@@ -1346,6 +1404,10 @@ article .primary {
   }
 }
 @media (max-width: 500px) {
+  #paceNote {
+    left: 57%;
+    font-size: clamp(10px, 3vw, 12px);
+  }
   #courseName {
     left: 58%;
     max-width: 34%;

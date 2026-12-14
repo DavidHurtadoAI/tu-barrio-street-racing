@@ -32,13 +32,13 @@ for (const [mode, assist] of [
       for (const [speed, maxAdvance] of [
         [8, 3],
         [10, 3.6],
-        [50 / 3.6, 5.3],
-        [15, 5.9],
-        [60 / 3.6, 6.4],
-        [75 / 3.6, 8.5],
-        [90 / 3.6, 10.5],
-        [120 / 3.6, 16.5],
-        [150 / 3.6, 24],
+        [50 / 3.6, 4.8],
+        [15, 5.3],
+        [60 / 3.6, 5.8],
+        [75 / 3.6, 7.5],
+        [90 / 3.6, 9.1],
+        [120 / 3.6, 14],
+        [150 / 3.6, 20],
       ]) {
         const s = spawn({ x: 0, y: 0 }, 0)
         s.u = speed
@@ -228,15 +228,44 @@ for (const [mode, assist] of [
         for (let frame = 1; frame <= 75; frame++) {
           tick(s, { ...fullGas, turn, hand: true }, road, assist)
           if (frame % 15 === 0) {
-            assert.ok(-turn * s.ar > last + deg)
+            assert.ok(-turn * s.ar > last + 0.25 * deg)
             last = -turn * s.ar
           }
-          if (frame === 15) assert.ok(s.rearSlip > 3 * deg && s.rearSlip < 8 * deg)
-          if (frame === 30) assert.ok(s.rearSlip > 10 * deg && s.rearSlip < 17 * deg)
+          if (frame === 15) assert.ok(s.rearSlip > 3 * deg && s.rearSlip < 10 * deg)
+          if (frame === 30) {
+            assert.ok(s.rearSlip > (assist === 1 ? 14 : 18) * deg && s.rearSlip < 25 * deg)
+            assert.ok(-turn * Math.atan2(s.v, s.u) > (assist === 1 ? 3 : 6) * deg)
+          }
+          if (frame === 60) {
+            const drift = -turn * Math.atan2(s.v, s.u)
+            assert.ok(drift > (assist === 1 ? 14 : 20) * deg && drift < 26 * deg)
+          }
         }
         // Check the body against its actual direction of travel too.
         const drift = -turn * Math.atan2(s.v, s.u)
-        assert.ok(drift > (assist === 1 ? 9 : 14) * deg && drift < 25 * deg)
+        assert.ok(drift > (assist === 1 ? 15 : 21) * deg && drift < 27 * deg)
+      }
+    }
+  })
+
+  test(mode + ' cierra la trayectoria en derrape sin perder el impulso de salida', () => {
+    for (const turn of [-1, 1]) {
+      for (const [speed, maxAdvance] of [
+        [60, 10.5],
+        [90, 17],
+        [120, 28],
+        [150, 43],
+      ]) {
+        const s = spawn({ x: 0, y: 0 }, 0)
+        s.u = speed / 3.6
+        s.gas = 1
+        const direction = () => turn * (s.angle + Math.atan2(s.v, s.u))
+        for (let i = 0; i < 105 && direction() < Math.PI / 2; i++) {
+          tick(s, { ...fullGas, turn, hand: true }, 'asphalt', assist)
+          assert.ok(s.x < maxAdvance && s.rearSlip < 34 * deg)
+        }
+        assert.ok(direction() >= Math.PI / 2)
+        assert.ok(Math.hypot(s.u, s.v) * 3.6 > speed * 0.6)
       }
     }
   })
@@ -251,7 +280,7 @@ for (const [mode, assist] of [
         assert.ok(s.rearSlip < 5 * deg)
         for (let i = 0; i < 60; i++) tick(s, { ...fullGas, turn, hand: true }, 'asphalt', assist)
         const drift = -turn * Math.atan2(s.v, s.u)
-        assert.ok(drift > (assist === 1 ? 14 : 18) * deg && drift < 30 * deg)
+        assert.ok(drift > (assist === 1 ? 17 : 21) * deg && drift < 30 * deg)
         const heading = s.angle
         for (let i = 0; i < 30; i++) {
           tick(s, { ...fullGas, turn: 0 }, 'asphalt', assist)
@@ -286,6 +315,25 @@ for (const [mode, assist] of [
     assert.ok(Math.abs(s.u) < 0.1)
     assert.equal(s.angle, 0)
     assert.equal(s.y, 0)
+  })
+
+  test(mode + ' permite enlazar un derrape con una curva en sentido contrario', () => {
+    for (const speed of [15, 20, 25, 30]) {
+      for (const road of ['asphalt', 'grass']) {
+        const s = spawn({ x: 0, y: 0 }, 0)
+        s.u = speed
+        for (let i = 0; i < 75; i++) tick(s, { ...fullGas, hand: true }, road, assist)
+        const heading = s.angle
+        for (let i = 0; i < 36; i++) {
+          tick(s, { ...fullGas, turn: -1 }, road, assist)
+          assert.ok(s.angle - heading < 12 * deg)
+          if (i >= 15) assert.ok(s.yaw < 0)
+        }
+        assert.ok(s.angle < heading - 35 * deg && s.u > 0)
+        for (let i = 0; i < 30; i++) tick(s, { ...fullGas, turn: 0 }, road, assist)
+        assert.ok(s.rearSlip < deg && Math.abs(s.yaw) < 0.05)
+      }
+    }
   })
 
   test(mode + ' recupera agarre al soltar Espacio, con y sin gas', () => {

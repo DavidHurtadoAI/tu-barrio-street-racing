@@ -4,6 +4,8 @@ import type { Car, Terrain } from './physics.ts'
 import { scenery } from './scenery.ts'
 import type { Gate } from './race.ts'
 import { DrivingZoom } from './camera.ts'
+import { Suspension } from './suspension.ts'
+import { TireSmoke } from './smoke.ts'
 import { streetPaint } from './lettering.ts'
 function model() {
   const car = new T.Group(),
@@ -138,6 +140,8 @@ export class Renderer {
   target = new T.Vector2()
   tilt = new T.Vector2()
   zoom = new DrivingZoom()
+  suspension = new Suspension()
+  smoke = new TireSmoke()
   mode = ''
   rubber = new T.InstancedMesh(
     new T.BoxGeometry(1, 0.008, 0.18),
@@ -160,6 +164,7 @@ export class Renderer {
       this.sun,
       this.sun.target,
       this.vehicle.car,
+      this.smoke,
       this.marker,
     )
     this.rubber.frustumCulled = false
@@ -195,8 +200,13 @@ export class Renderer {
     this.gl.setPixelRatio(Math.min(1.5, devicePixelRatio))
     this.gl.setSize(innerWidth, innerHeight)
   }
-  clearMarks() {
+  resetVehicleEffects() {
+    this.suspension = new Suspension()
+    this.smoke.reset()
     this.lastSlip = undefined
+  }
+  clearMarks() {
+    this.resetVehicleEffects()
     this.rubber.count = 0
     this.markIndex = 0
   }
@@ -244,8 +254,9 @@ export class Renderer {
     const { car, body, tires } = this.vehicle
     car.position.set(s.x, 0.035, s.y)
     car.rotation.y = -s.angle
-    body.rotation.z = s.ax * 0.004
-    body.rotation.x = s.ay * 0.006
+    const { pitch, roll } = this.suspension.update(s.ax, s.ay, dt)
+    body.rotation.z = pitch
+    body.rotation.x = roll
     tires.forEach((t, i) => {
       t.rotation.y = i % 2 ? -s.steer : 0
       t.children[0].rotation.z = -s.spin
@@ -299,7 +310,10 @@ export class Renderer {
     this.tilt.set(sx * Math.tan(angle), sy * Math.tan(angle))
     this.marker.visible = !menu && !all
     this.marker.position.set(goal.x, 0.11, goal.y)
-    if (mode === 'drive') this.marks(s)
+    if (mode === 'drive') {
+      this.marks(s)
+      this.smoke.update(s, dt)
+    }
     this.sun.position.set(x - 36, 83, y - 23)
     this.sun.target.position.set(x, 0, y)
     this.sun.castShadow = !all

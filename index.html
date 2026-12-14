@@ -200,6 +200,14 @@
     <section id="hud">
       <div class="clock"><small id="lap"></small><b id="time"></b><span id="best"></span></div>
       <div id="courseName"></div>
+      <div id="paceNote" role="group" aria-label="Próxima curva" hidden>
+        <svg viewBox="0 0 48 48" aria-hidden="true"><path /></svg>
+        <b id="grade"></b>
+        <div>
+          <small id="turnSide"></small>
+          <strong id="turnDistance"></strong>
+        </div>
+      </div>
       <button id="pause" aria-label="Pausa">Ⅱ</button>
       <div id="zoom" role="group" aria-label="Zoom de la cámara">
         <button id="zoomIn" aria-label="Acercar cámara" title="Acercar cámara (+)">+</button>

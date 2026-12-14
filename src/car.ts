@@ -22,11 +22,12 @@ export const coupe = {
 export function lateralGrip(speed: number, handPressure = 0, rearSlip = 0) {
   const ramp = (start: number, end: number) => Math.min(1, Math.max(0, (speed - start) / (end - start)))
   const fast = ramp(14, 25)
-  const corner = 3.7 + 1.7 * ramp(9, 15) + 4 * fast
-  const drift = 0.9 + 0.65 * fast
+  const corner = 3.7 + 2.9 * ramp(8, 15) + 6.4 * fast
+  const hand = Math.min(1, handPressure / 0.1)
+  const drift = 0.9 + 0.5 * ramp(10, 16) + (1.4 + 0.7 * hand) * fast
   // Blend grip back in as the tires line up, even if the driver has
   // already released the handbrake mid-slide.
   const sliding = Math.max(0, (rearSlip - 0.1) / 0.2)
-  const extra = corner + (drift - corner) * Math.min(1, Math.max(handPressure / 0.1, sliding))
+  const extra = corner + (drift - corner) * Math.min(1, Math.max(hand, sliding))
   return 1 + extra * ramp(4.25, 10)
 }

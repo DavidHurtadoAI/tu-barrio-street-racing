@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs'
 import { processData, generate, dist, blank, shift, dir } from '../src/geo.ts'
 import { sample } from '../src/query.ts'
 import { coupe, lateralGrip } from '../src/car.ts'
-import { Race, starting, samplePath } from '../src/race.ts'
+import { Race, starting, samplePath, bendGrade } from '../src/race.ts'
 import { tick, step, spawn, Terrain } from '../src/physics.ts'
 import { wrap } from '../src/geo.ts'
 import { streetAssist } from '../src/assists.ts'
@@ -84,6 +84,40 @@ test('Una vuelta completa en Madrid con volante y pedales, sin recolocar el coch
 })
 const zero = { x: 0, y: 0 }
 const straight = { turn: 0, gas: 1, brake: 0, hand: false }
+test('El marcador clasifica las curvas de horquilla a suave en ambos sentidos', () => {
+  for (const sign of [-1, 1]) {
+    const grades = [160, 120, 90, 60, 45, 37].map((deg) => bendGrade((sign * deg * Math.PI) / 180))
+    assert.deepEqual(grades, [1, 2, 3, 4, 5, 6])
+  }
+})
+test('Las notas de rally anticipan el cruce, cambian de lado y respetan la última vuelta', () => {
+  const path = [
+    zero,
+    { x: 120, y: 0 },
+    { x: 120, y: 40 },
+    { x: 160, y: 40 },
+    { x: 160, y: 120 },
+    { x: 0, y: 120 },
+    zero,
+  ]
+  const race = new Race({ path, length: 560 })
+  const first = race.upcoming(zero)
+  assert.ok(first.meters > 110 && first.meters <= 120)
+  assert.equal(first.grade, 3)
+  assert.equal(first.turn, 1)
+  assert.equal(race.upcoming({ x: 0, y: 50 }), undefined)
+  race.next = 6
+  const approach = { x: first.meters - 5, y: 0 }
+  assert.equal(race.upcoming(approach).now, false)
+  assert.equal(race.upcoming(approach, true).now, true)
+  const second = race.upcoming({ x: 120, y: 3 })
+  assert.equal(second.turn, -1)
+  assert.ok(second.meters > 30 && second.meters < 40)
+  race.next = 0
+  const end = { x: 0, y: 10 }
+  assert.equal(race.upcoming(end), undefined)
+  assert.deepEqual(race.upcoming(end, false, true), { ...first, meters: first.meters + 10 })
+})
 test('Accesible completa Madrid con gas a fondo y una pulsación por giro', () => {
   for (const reaction of [0, 8, 16]) {
     const race = new Race(track)
@@ -97,7 +131,9 @@ test('Accesible completa Madrid con gas a fondo y una pulsación por giro', () =
       const bend = race.bends[index]
       // The HUD keeps a prompt visible for multiple frames. Respond once per bend.
       if (bend && press < 0 && race.progress(s) >= bend.distance - bend.cue) {
-        assert.equal(race.upcoming(s, true), bend.side + ' · ¡Ahora!')
+        const note = race.upcoming(s, true)
+        assert.equal(note.turn, bend.turn)
+        assert.equal(note.now, true)
         press = frame + reaction
         // Hold the steering for about 0.6 s through a 90° turn at 14 m/s.
         duration = Math.round(bend.angle * 21 + 3)

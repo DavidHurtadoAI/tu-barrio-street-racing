@@ -202,7 +202,7 @@ export function tick(s: Car, input: Input, terrain: Terrain | string, assist = s
       // Send torque the rear tires cannot use to the front axle, keeping
       // room in the friction ellipse for steering.
       const propulsion = clamp(power, -rear * aids.drive, rear * aids.drive)
-      const pull = input.hand ? 0 : clamp(power - propulsion, 0, front * aids.frontDrive)
+      const pull = clamp(input.hand ? power : power - propulsion, 0, front * aids.frontDrive)
       const fx = pull - stop * Math.min(front * aids.frontBrake, braking * car.brakes * 0.64)
       const brakeForce = Math.min(braking * car.brakes * 0.36, rear * aids.rearBrake)
       const rx = input.hand ? -stop * rear * aids.handBrake : propulsion - stop * brakeForce

@@ -5,8 +5,8 @@ import { dist, wrap } from './geo.ts'
 
 export const sportAssist = 0.35
 
-const accessible = { turnTime: 0.15, handSlip: 0.36, traction: 0.91 }
-const sport = { turnTime: 0.13, handSlip: 0.46, traction: 0.96 }
+const accessible = { turnTime: 0.15, handSlip: 0.42, anticipation: 0.075, pull: 0.55, traction: 0.91 }
+const sport = { turnTime: 0.13, handSlip: 0.52, anticipation: 0.05, pull: 0.51, traction: 0.96 }
 const fraction = (x: number) => Math.min(1, Math.max(0, x))
 
 // Keep the choice of direction with the driver. This aid is only used on a
@@ -60,19 +60,24 @@ export function commands(s: Car, input: Input, mu: number, grip: number, assist:
   const corner = Math.max(Math.abs(turn) * fraction(speed / 10), Math.abs(s.ay) / limit)
   const rearSlip = Math.atan2(s.v - coupe.rear * s.yaw, Math.max(3, speed))
   const moving = fraction((s.u - 1) / 4)
-  const allowance = 0.021 + profile.handSlip * s.handPressure * fraction((s.u - 3) / 6) * (1 - 0.15 * s.brake)
+  // Give short pulls a clear bite and ease into the sustained slip limit.
+  const pressure = s.handPressure * (2 - s.handPressure)
+  const allowance = 0.021 + profile.handSlip * pressure * fraction((s.u - 3) / 6) * (1 - 0.15 * s.brake)
   const excess = Math.max(0, Math.abs(rearSlip) - allowance)
   // Keep short taps precise while retaining full lock for sustained turns.
   const brakeReduction = input.hand ? 0.35 : 0.35 - 0.13 * fraction((speed - 5) / 8)
-  const demand = turn * (0.24 + 0.76 * turn * turn) * lock * (1 - brakeReduction * s.brake)
+  const demand = turn * (0.17 + 0.83 * turn * turn) * lock * (1 - brakeReduction * s.brake)
   const direction = Math.sign(rearSlip)
   const frontDirection = Math.atan2(s.v + coupe.front * s.yaw, Math.max(3, speed))
   // Anticipate oversteer from the difference between yaw rate and the
   // fastest turn the tires can sustain. Never add lock into the slide.
   const swing = -direction * s.yaw - limit / Math.max(4, speed)
-  const correction = fraction((excess + 0.13 * Math.max(0, swing)) / 0.085) * moving
+  // With the handbrake, let the rear rotate before applying countersteer.
+  const anticipation = input.hand ? profile.anticipation : 0.13
+  const correction = fraction((excess + anticipation * Math.max(0, swing)) / 0.085) * moving
   // Ease off countersteer when the car has already started rotating back.
-  const damping = direction * s.yaw > 0 ? 0.16 : 0.08
+  const slideDamping = s.handPressure > 0 ? 0.12 * fraction((Math.abs(rearSlip) - 0.1) / 0.25) : 0
+  const damping = direction * s.yaw > 0 ? 0.16 + slideDamping : 0.08
   const counter = input.hand
     ? frontDirection + direction * (0.12 * excess + 0.08 * swing - 0.058)
     : frontDirection - damping * s.yaw - direction * 0.08
@@ -94,10 +99,17 @@ export function commands(s: Car, input: Input, mu: number, grip: number, assist:
     Math.abs(input.turn) * atSpeed,
     fraction(Math.abs(frontDirection) * 2.2) * fraction((s.u - 1.5) / 4),
   )
-  const frontDrive = traction * (1 - frontReserve) * 0.88
+  // Under throttle, let the front tires pull through a sustained slide.
+  // Keep the handbrake effective in a straight line and at walking speed.
+  const slide = Math.abs(turn) * fraction((s.u - 5) / 5)
+  const frontDrive = input.hand
+    ? (0.18 + profile.pull * pressure) * slide
+    : traction * (1 - frontReserve) * 0.88
   const rearBrake = 0.88 - 0.52 * reserve
   const frontBrake = 0.94 - 0.72 * fraction((Math.abs(rearSlip) - 0.08) / 0.14)
-  const handBrake = Math.min(6 * s.handPressure, 0.43 + 0.56 * s.handPressure) * (1 - 0.93 * correction)
+  const bite = 0.43 + 0.12 * slide
+  const handBrake =
+    Math.min(6 * s.handPressure, bite + (0.99 - bite) * s.handPressure) * (1 - 0.93 * correction)
   return {
     turn,
     steer: Math.max(-coupe.steer, Math.min(coupe.steer, steer)),

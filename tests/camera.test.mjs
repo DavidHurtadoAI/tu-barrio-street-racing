@@ -1,6 +1,36 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { DrivingZoom } from '../src/camera.ts'
+import { Suspension } from '../src/suspension.ts'
+
+test('La suspensión limita el balanceo y suaviza el contravolante sin rebote', () => {
+  const suspension = new Suspension()
+  const first = suspension.update(25, 120, 1 / 60)
+  assert.ok(first.roll < 0 && first.roll > -0.005 && first.pitch > 0)
+  const settled = suspension.update(25, 120, 0.5)
+  assert.ok(settled.roll < -0.08 && settled.roll > -0.086 && settled.pitch < 0.041)
+  const reversed = suspension.update(-25, -120, 1 / 60)
+  assert.ok(reversed.roll < -0.07 && reversed.pitch > 0)
+  suspension.update(-25, -120, 0.5)
+  let last = 0.086
+  for (let i = 0; i < 30; i++) {
+    const { roll } = suspension.update(0, 0, 1 / 60)
+    assert.ok(roll > 0 && roll < last)
+    last = roll
+  }
+  assert.ok(last < 0.001)
+})
+
+test('El balanceo a igual tiempo es independiente de los FPS', () => {
+  const reference = new Suspension().update(8, 36, 1 / 6)
+  for (const fps of [30, 60, 144]) {
+    const suspension = new Suspension()
+    let frame
+    for (let i = 0; i < fps / 6; i++) frame = suspension.update(8, 36, 1 / fps)
+    assert.ok(Math.abs(frame.roll - reference.roll) < 1e-8)
+    assert.ok(Math.abs(frame.pitch - reference.pitch) < 1e-8)
+  }
+})
 
 test('La rueda y el panel táctil comparten los niveles y límites del zoom manual', () => {
   const zoom = new DrivingZoom()

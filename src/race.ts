@@ -1,5 +1,20 @@
 import { dir, dist, mix, shift, wrap, type Course, type P } from './geo.ts'
 export type Gate = P & { angle: number }
+// Rally scale, from hairpin (1) to gentle bend (6).
+export function bendGrade(angle: number) {
+  const degrees = (Math.abs(angle) * 180) / Math.PI
+  return degrees >= 145
+    ? 1
+    : degrees >= 105
+      ? 2
+      : degrees >= 75
+        ? 3
+        : degrees >= 55
+          ? 4
+          : degrees >= 42
+            ? 5
+            : 6
+}
 export function samplePath(path: P[], spacing: number) {
   const result: Gate[] = []
   let remaining = 0
@@ -19,8 +34,7 @@ export function samplePath(path: P[], spacing: number) {
 export class Race {
   gates: Gate[]
   line: Gate[]
-  bends: { distance: number; side: string; angle: number; sweeping: boolean; cue: number; turn: number }[] =
-    []
+  bends: { distance: number; angle: number; sweeping: boolean; cue: number; turn: number }[] = []
   length: number
   next = 1
   time = 0
@@ -39,7 +53,6 @@ export class Race {
         const angle = Math.abs(wrap(exit.angle - (sweeping ? approach : pts[i - 3]).angle))
         this.bends.push({
           distance: i * 2 + 3,
-          side: a > 0 ? '↱ Derecha' : '↰ Izquierda',
           angle,
           sweeping,
           cue: 7,
@@ -80,13 +93,19 @@ export class Race {
     }
     return progress
   }
-  upcoming(p: P, assisted = false) {
-    if (dist(this.goal, p) > 31) return ''
+  upcoming(p: P, assisted = false, anotherLap = false) {
+    if (dist(this.goal, p) > 30) return
     const progress = this.progress(p)
-    const bend = this.bends.find((b) => b.distance > progress + 1)
-    if (!bend || bend.distance - progress >= 65) return ''
-    const remaining = bend.distance - progress
-    return bend.side + ' · ' + (assisted && remaining <= bend.cue ? '¡Ahora!' : Math.round(remaining) + ' m')
+    const next = this.bends.find((b) => b.distance > progress + 1)
+    const bend = next ?? (anotherLap ? this.bends[0] : undefined)
+    if (!bend) return
+    const remaining = bend.distance - progress + (next ? 0 : this.length)
+    return {
+      turn: bend.turn,
+      grade: bendGrade(bend.angle),
+      meters: Math.round(remaining),
+      now: assisted && remaining <= bend.cue,
+    }
   }
   advance(a: P, b: P, dt: number) {
     this.time += dt
