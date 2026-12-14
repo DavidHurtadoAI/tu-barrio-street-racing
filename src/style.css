@@ -1159,8 +1159,39 @@ body:not([data-mode='home']) footer {
   background: #111826aa;
   backdrop-filter: blur(7px);
 }
+#cameraSettings {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  border-top: 1px solid #ffffff24;
+  padding: 12px 0 6px;
+}
+#cameraSettings label {
+  margin: 0;
+}
+#cameraValue {
+  color: var(--accent);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+#cameraResponse {
+  grid-column: 1 / -1;
+  height: 26px;
+  margin: 2px 0;
+  padding: 0;
+  cursor: pointer;
+  background: transparent;
+  accent-color: var(--accent);
+}
+#cameraScale {
+  grid-column: 1 / -1;
+  display: flex;
+  justify-content: space-between;
+  color: #d2d7df;
+  font-size: 13px;
+}
 article {
-  width: min(90%, 375px);
+  width: min(90%, 420px);
   max-height: 95vh;
   overflow: auto;
   background: var(--ink);
@@ -1205,6 +1236,8 @@ article .primary {
     margin: 6px 0 10px;
     font-size: 13px;
   }
+}
+@media (max-height: 800px) {
   article {
     padding: 21px 24px;
   }

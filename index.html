@@ -235,6 +235,12 @@
           </select>
         </label>
         <p class="profileHelp" id="pausedHelp"></p>
+        <div id="cameraSettings">
+          <label for="cameraResponse">Giro de cámara</label>
+          <output id="cameraValue" for="cameraResponse"></output>
+          <input id="cameraResponse" type="range" min="0" max="100" step="1" aria-describedby="cameraScale" />
+          <div id="cameraScale"><span>Más suave</span><span>Más rápido</span></div>
+        </div>
         <button id="resume" class="primary">Continuar</button><button id="restart">Reiniciar</button
         ><button id="exit">Menú principal</button>
       </article>

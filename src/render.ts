@@ -3,7 +3,7 @@ import { mix, shift, type City, type Course, type P } from './geo.ts'
 import type { Car, Terrain } from './physics.ts'
 import { scenery } from './scenery.ts'
 import type { Gate } from './race.ts'
-import { DrivingZoom } from './camera.ts'
+import { DrivingFollow, DrivingZoom } from './camera.ts'
 import { Suspension } from './suspension.ts'
 import { TireSmoke } from './smoke.ts'
 import { streetPaint } from './lettering.ts'
@@ -137,7 +137,7 @@ export class Renderer {
   mat = new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide })
   cut = this.mat.clone()
   focus = new T.Vector3()
-  target = new T.Vector2()
+  follow = new DrivingFollow()
   tilt = new T.Vector2()
   zoom = new DrivingZoom()
   suspension = new Suspension()
@@ -201,6 +201,7 @@ export class Renderer {
     this.gl.setSize(innerWidth, innerHeight)
   }
   resetVehicleEffects() {
+    this.mode = ''
     this.suspension = new Suspension()
     this.smoke.reset()
     this.lastSlip = undefined
@@ -283,14 +284,10 @@ export class Renderer {
       const speed = Math.hypot(s.u, s.v)
       const braking = Math.max(s.u > 0 ? s.brake : 0, s.hand ? 0.7 : 0)
       height = this.zoom.height(speed, braking, dt, this.mode !== mode)
-      // Limit look-ahead at high speed, especially on narrow screens at full zoom.
-      const lead = Math.min(0.58, (0.32 * height * Math.min(1, aspect)) / Math.max(1, speed))
-      p = shift(s, s.angle, s.u * lead, s.v * lead * 0.6)
+      p = this.follow.target(s, height * Math.min(1, aspect), dt, this.mode !== mode)
     }
-    const factor = this.mode !== mode ? 1 : 1 - Math.exp(-dt * 8)
-    this.target.lerp(new T.Vector2(p.x, p.y), factor)
     this.mode = mode
-    const { x, y } = this.target,
+    const { x, y } = p,
       c = this.camera
     const sx = -Math.sin(beta),
       sy = Math.cos(beta)

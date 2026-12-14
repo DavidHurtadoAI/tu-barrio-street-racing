@@ -1,7 +1,81 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { DrivingZoom } from '../src/camera.ts'
+import { DrivingFollow, DrivingZoom } from '../src/camera.ts'
+import { dist, mix, shift } from '../src/geo.ts'
+import { spawn, step, tick } from '../src/physics.ts'
 import { Suspension } from '../src/suspension.ts'
+
+test('El seguimiento suave reduce el barrido al girar y al derrapar a 90 km/h', () => {
+  function sweep(response, hand) {
+    const camera = new DrivingFollow()
+    camera.response = response
+    const car = spawn({ x: 0, y: 0 }, 0)
+    car.u = 25
+    car.gas = 1
+    let maxPan = 0
+    let last
+    for (let i = -120; i < 90; i++) {
+      if (i < 0) car.x += car.u * step
+      else tick(car, { turn: i < 36 ? 1 : 0, gas: 1, brake: 0, hand: hand && i < 36 }, 'asphalt')
+      const target = camera.target(car, 50, step, i === -120)
+      const offset = { x: target.x - car.x, y: target.y - car.y }
+      if (i >= 0) maxPan = Math.max(maxPan, dist(offset, last) / step)
+      last = offset
+    }
+    return maxPan
+  }
+  for (const hand of [false, true]) {
+    const smooth = sweep(0, hand)
+    const normal = sweep(new DrivingFollow().response, hand)
+    const quick = sweep(100, hand)
+    assert.ok(smooth < normal && normal < quick * 0.5)
+  }
+})
+
+test('El 100 % conserva el encuadre anterior, incluso en derrape', () => {
+  const camera = new DrivingFollow()
+  camera.response = 100
+  const car = { x: 0, y: 0, u: 20, v: -5, angle: Math.PI - 0.1 }
+  let expected
+  for (let i = 0; i < 60; i++) {
+    car.angle += 0.03
+    Object.assign(car, shift(car, car.angle, car.u * step, car.v * step))
+    const look = shift(car, car.angle, car.u * 0.58, car.v * 0.58 * 0.6)
+    expected = i ? mix(expected, look, 1 - Math.exp(-8 * step)) : look
+    assert.ok(dist(camera.target(car, 50, step, i === 0), expected) < 1e-8)
+  }
+})
+
+test('Cambiar el ajuste en pausa mantiene el encuadre y recolocar reinicia el seguimiento', () => {
+  const camera = new DrivingFollow()
+  const car = { x: 40, y: 100, angle: 0, u: 25, v: 0 }
+  const before = camera.target(car, 50, step, true)
+  camera.response = 100
+  assert.deepEqual(camera.target(car, 50, 0), before)
+  assert.ok(dist(camera.target(car, 50, step), before) < 1)
+  car.angle = Math.PI
+  for (let i = 0; i < 60; i++) {
+    car.x -= car.u * step
+    assert.ok(dist(camera.target(car, 14, step), car) <= 14 * 0.32 + 1e-8)
+  }
+  car.x = -100
+  car.u = 0
+  assert.deepEqual(camera.target(car, 50, step, true), { x: -100, y: 100 })
+  assert.equal(camera.response, 100)
+})
+
+test('La respuesta a un cambio de dirección es la misma a 30, 60 y 144 FPS', () => {
+  function run(fps) {
+    const camera = new DrivingFollow()
+    const car = { x: 0, y: 0, angle: 0, u: 20, v: 0 }
+    let target = camera.target(car, 50, 0, true)
+    car.angle = Math.PI / 2
+    for (let i = 0; i < fps / 2; i++) target = camera.target(car, 50, 1 / fps)
+    return target
+  }
+  assert.ok(dist(run(30), run(60)) < 1e-8)
+  assert.ok(dist(run(144), run(60)) < 1e-8)
+})
 
 test('La suspensión limita el balanceo y suaviza el contravolante sin rebote', () => {
   const suspension = new Suspension()

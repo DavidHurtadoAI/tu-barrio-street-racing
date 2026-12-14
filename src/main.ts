@@ -68,7 +68,8 @@ function switchTo(next: string) {
   pressed.clear()
   ;(document.activeElement as HTMLElement)?.blur()
   if (mode !== 'drive') sound.update()
-  if (view) view.mode = ''
+  // Keep the camera's position and zoom when pausing mid-corner.
+  if (view && next !== 'modal' && next !== 'drive') view.mode = ''
 }
 function reset() {
   view.clearMarks()
@@ -124,6 +125,7 @@ function pause(done = false) {
   el('resume').hidden = done
   el('profileLabel').hidden = done
   el('pausedHelp').hidden = done
+  el('cameraSettings').hidden = done
   show(
     'pausedHelp',
     lab
@@ -143,7 +145,6 @@ function rejoin() {
   const p = race.reset
   s = spawn(p, p.angle)
   previous = { ...s }
-  view.mode = ''
 }
 function miniInput() {
   const pad = navigator.getGamepads?.()[0]
@@ -640,6 +641,32 @@ el('library').onclick = () =>
 el('shuffle').onclick = () => void load(zone, target, (seed % 9999999) + 1)
 el('start').onclick = el('restart').onclick = drive
 el('pause').onclick = () => pause()
+function setupCameraFollow() {
+  const slider = field('cameraResponse')
+  const key = 'tbsr.cameraResponse'
+  slider.value = String(view.follow.response)
+  try {
+    const saved = localStorage.getItem(key)
+    if (saved && Number.isFinite(Number(saved))) slider.value = saved
+  } catch {
+    // The control still works for this session if storage is blocked.
+  }
+  function apply() {
+    view.follow.response = slider.valueAsNumber
+    const label = slider.value + ' %'
+    show('cameraValue', label)
+    slider.setAttribute('aria-valuetext', label)
+  }
+  apply()
+  slider.oninput = apply
+  slider.onchange = () => {
+    try {
+      localStorage.setItem(key, slider.value)
+    } catch {
+      // Private browsing may disallow writes.
+    }
+  }
+}
 const zoomIn = el('zoomIn') as HTMLButtonElement
 const zoomOut = el('zoomOut') as HTMLButtonElement
 function adjustZoom(direction: 1 | -1) {
@@ -716,6 +743,7 @@ window.addEventListener('resize', () => {
 })
 try {
   view = new Renderer()
+  setupCameraFollow()
   requestAnimationFrame(animate)
   void load(madrid, target, seed)
 } catch (e) {

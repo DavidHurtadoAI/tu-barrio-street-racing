@@ -45,7 +45,7 @@ Abre "Mis circuitos" en la pantalla principal. Puedes seguir editando un borrado
 
 Los circuitos se guardan en IndexedDB, en el perfil del navegador y el origen desde el que juegas. La web pública y la versión local de "Jugar.cmd" (http://127.0.0.1:4174/) tienen bibliotecas independientes. Los circuitos se perderán si borras los datos del sitio o cierras una sesión privada. No hay sincronización entre equipos.
 
-## Conducción en la versión 0.5.0
+## Conducción en la versión 0.6.0
 
 En Sport tú decides cuándo frenar. Para una esquina de 90°, prueba a entrar a unos 50 km/h. Suelta el freno, gira y vuelve a acelerar a medida que enderezas el coche. A más velocidad necesitarás más espacio para girar.
 
@@ -61,7 +61,9 @@ Al acelerar, las ruedas delanteras ayudan a las traseras a transmitir la potenci
 
 La cámara se aleja suavemente al ganar velocidad y se acerca al frenar. El ajuste automático respeta el zoom que elijas con el ratón o el teclado.
 
-## Alcance de 0.5.0
+Pulsa Esc o el botón de pausa para ajustar **Giro de cámara**. Al bajar el porcentaje, la cámara se mantiene más cerca del centro del coche y sigue los cambios de dirección con más suavidad. El valor inicial es 35 % y al 100 % recuperas la respuesta anterior. El navegador recuerda el ajuste para las próximas carreras y el laboratorio.
+
+## Alcance de 0.6.0
 
 - Circuitos urbanos cerrados al tráfico. Se permiten ambos sentidos y se excluyen puentes y túneles de la ruta. El modelo es plano. Se interpretan vías y contornos simples, sin reconstrucción completa de relaciones multipolígono. Las alturas se comprimen y se estiman con una semilla cuando faltan datos. Pendientes los estilos regionales y los tejados detallados.
 - Modelo bicicleta con dos ejes, saturación combinada, transferencia longitudinal, motor y cambio automático simplificados. Los perfiles Accesible y Sport modifican la dirección y el par disponible. Sin simulación individual del bloqueo de cada rueda. Colisiones por impulso con edificios y barreras. Árboles decorativos.
