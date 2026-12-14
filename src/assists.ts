@@ -5,30 +5,8 @@ import { dist, wrap } from './geo.ts'
 
 export const sportAssist = 0.35
 
-const accessible = {
-  turnRate: 10.5,
-  returnRate: 17,
-  slipStart: 0.087,
-  correction: 2.25,
-  frontReserve: 0.085,
-  driveLimit: 0.845,
-  cornerLimit: 0.32,
-  handSlip: 0.145,
-  handDelay: 0.55,
-  driftSustain: 0.54,
-}
-const sport = {
-  turnRate: 11,
-  returnRate: 16,
-  slipStart: 0.135,
-  correction: 1.95,
-  frontReserve: 0.108,
-  driveLimit: 0.9425,
-  cornerLimit: 0.45,
-  handSlip: 0.215,
-  handDelay: 0.4,
-  driftSustain: 0.65,
-}
+const accessible = { turnTime: 0.15, handSlip: 0.36, traction: 0.91 }
+const sport = { turnTime: 0.13, handSlip: 0.46, traction: 0.96 }
 const fraction = (x: number) => Math.min(1, Math.max(0, x))
 
 // Keep the choice of direction with the driver. This aid is only used on a
@@ -42,15 +20,15 @@ export function streetAssist(s: Car, input: Input, race: Race): Input {
   if (dist(s, ref) > 7 || Math.abs(angle) > 0.76) return input
   let { gas, brake, turn } = input
   const bend = race.bends.find((b) => b.distance >= progress - 1)
-  if (bend && s.u > 10 && brake === 0) {
-    // Reserve room to release the brakes before turn-in. The envelope is
-    // based on v² = vCorner² + 2ad and acts only via the pedals.
-    const remaining = bend.distance - progress
-    const entry = bend.angle > 1.8 && !bend.sweeping ? 11 : bend.angle > 1.1 ? 12.5 : 14
-    const target = Math.sqrt(entry ** 2 + 11 * Math.max(0, remaining - 7 - s.u * 0.28))
+  // Give the pedals back to the driver at the turn cue. Allow 0.16 s for
+  // brake release and plan the approach at 5.5 m/s² (v² = vCorner² + 2ad).
+  if (bend && brake === 0 && bend.distance - progress > bend.cue) {
+    const brakingRoom = Math.max(0, bend.distance - progress - bend.cue - s.u * 0.16)
+    const entry = bend.angle > 1.8 && !bend.sweeping ? 11.5 : bend.angle > 1.1 ? 13.5 : 16
+    const target = Math.sqrt(entry ** 2 + 11 * brakingRoom)
     const error = s.u - target
-    gas *= 1 - fraction((error + 1.8) / 1.8)
-    brake = fraction(error * 0.65)
+    gas *= fraction(-error)
+    brake = 0.65 * fraction(error * 0.55)
   }
   // On straight sections gently undo small heading errors after a key tap.
   // No steering through an intersection or against a player input.
@@ -60,93 +38,73 @@ export function streetAssist(s: Car, input: Input, race: Race): Input {
     if (Math.abs(wrap(ahead.angle - ref.angle)) < 0.1 && Math.abs(wrap(behind.angle - ref.angle)) < 0.1) {
       const offset = (ref.y - s.y) * Math.cos(ref.angle) - (ref.x - s.x) * Math.sin(ref.angle)
       const correction = angle + Math.atan2(offset, Math.max(8, s.u * 0.7)) - 0.09 * s.yaw
-      // Lane corrections must never initiate a slide.
-      turn = Math.max(-coupe.slideThreshold, Math.min(coupe.slideThreshold, correction * 1.6))
+      turn = Math.max(-0.45, Math.min(0.45, correction * 1.6))
     }
   }
   return { ...input, turn, gas, brake }
 }
 
-// Driving aids act through steering, traction and stability control.
-export function commands(s: Car, input: Input, mu: number, assist: number) {
+// Steering and pedal limits only. Both profiles use the same car and tires.
+export function commands(s: Car, input: Input, mu: number, grip: number, assist: number, dt: number) {
   const profile = assist === 1 ? accessible : sport
+  const unwinding = input.turn * s.turn < 0 || Math.abs(input.turn) < Math.abs(s.turn)
+  const change = dt / (unwinding ? 0.055 : profile.turnTime)
+  const turn = s.turn + Math.max(-change, Math.min(change, input.turn - s.turn))
   const speed = Math.abs(s.u)
   const wheelbase = coupe.front + coupe.rear
-  // Catch a short tap. A sustained pull gradually locks the rear axle
-  // and leaves countersteering to the driver.
-  const handAssist = 1 - fraction((s.handTime - profile.handDelay) / 0.32)
-  const rearSlip = Math.atan2(s.v - coupe.rear * s.yaw, Math.max(3.2, speed))
-  // Only catch a spin after a sustained pull. Keep the usual throttle
-  // and steering control for a short tap or a shallow slide.
-  const sideways = s.u < 0 || Math.abs(s.v) > 0.7 * speed
-  const spinning = sideways || Math.abs(s.yaw) > 3 || Math.abs(rearSlip) > 0.7
-  const catchSpin =
-    !input.hand &&
-    (s.catchingSpin || (s.handTime > profile.handDelay && spinning)) &&
-    (Math.abs(s.yaw) > 0.1 || Math.abs(s.v) > 0.25)
-  const release = !input.hand && !catchSpin && rearSlip * s.handSlide < 0 ? Math.abs(s.handSlide) : 0
-  const slide = Math.max(s.slide, release)
-  const catchHand = input.hand ? handAssist * fraction((Math.abs(rearSlip) - 0.34) / 0.23) : 1
-  const handSteer = input.hand ? handAssist * fraction((Math.abs(rearSlip) - 0.39) / 0.36) : 1
-  const gripSpeed = catchSpin ? Math.hypot(s.u, s.v) : speed
-  const gripBlend = catchHand * fraction((gripSpeed - 5) / 3.5)
-  const lateralGrip =
-    coupe.lowSpeedGrip + (coupe.lateralGrip - coupe.lowSpeedGrip) * gripBlend + (input.hand ? 0 : s.slide * 3)
-  const lateralLimit = 9.81 * mu * lateralGrip
-  const gripAngle = Math.atan2(wheelbase * lateralLimit, speed * speed)
-  const reserve = profile.frontReserve * Math.min(1, mu, 22 / Math.max(1, speed))
-  // At maximum braking a heavily turned tire spends most of its force slowing
-  // the car. Avoid commanding so much lock that the nose stops turning.
-  const braking = s.u > 0 ? s.brake * fraction(speed / 5) : 0
-  const steeringLimit = coupe.steer - 0.265 * fraction((speed - 3) / 5)
-  const lock = Math.min(steeringLimit, gripAngle + reserve) * (1 - 0.43 * braking)
-  // Follow the rear slip with countersteer. Only intervene more strongly
-  // when the tires go beyond the current slide window.
-  const slideBlend = input.hand ? 0 : fraction((s.u - 3.5) / 4) * Math.min(1, 22 / Math.max(1, speed))
-  const slipStart = profile.slipStart * Math.min(1, 13 / Math.max(1, speed))
-  const allowance = 0.04 + (slipStart - 0.04) * slideBlend * Math.abs(input.turn) * (1 - braking) + slide
+  // At speed, limit full lock to a radius the tires can follow (a = v² / r).
+  // Allow for the extra slip of the softer front tires.
+  const limit = 9.81 * mu * grip
+  const reserveAngle = 0.028 * mu * Math.min(1, 24 / Math.max(1, speed))
+  const lock = Math.min(coupe.steer, Math.atan2(wheelbase * limit, speed * speed) + reserveAngle)
+  const corner = Math.max(Math.abs(turn) * fraction(speed / 10), Math.abs(s.ay) / limit)
+  const rearSlip = Math.atan2(s.v - coupe.rear * s.yaw, Math.max(3, speed))
+  const moving = fraction((s.u - 1) / 4)
+  const allowance = 0.021 + profile.handSlip * s.handPressure * fraction((s.u - 3) / 6) * (1 - 0.15 * s.brake)
   const excess = Math.max(0, Math.abs(rearSlip) - allowance)
-  const catchSlide = profile.correction * excess + Math.max(0, Math.abs(rearSlip) - 0.215 - slide)
-  const correction =
-    s.u < 0 ? 0 : handSteer * Math.sign(rearSlip) * (catchSlide + Math.min(Math.abs(rearSlip), slide))
-  // While the rear is sliding, leave room for small corrections before
-  // applying opposite lock on top of the automatic countersteer.
-  const counter = input.turn * s.handSlide < 0 ? fraction(release / 0.09) : 0
-  // During a powered start, limit the steering demand as the car picks up
-  // speed. The bicycle model gives tan(steer) = wheelbase * yaw rate / speed.
-  const launchLock = Math.atan2(wheelbase * coupe.launchYawRate, speed)
-  const launching = s.launchTurn * fraction((14 - speed) / 6)
-  const availableLock = lock - launching * Math.max(0, lock - launchLock)
-  const demand = input.turn * availableLock * (1 - 0.55 * counter)
-  const steer = Math.max(-coupe.steer, Math.min(coupe.steer, demand + correction))
-  const unwinding = steer * s.steer < 0 || Math.abs(steer) < Math.abs(s.steer)
+  // Keep short taps precise while retaining full lock for sustained turns.
+  const brakeReduction = input.hand ? 0.35 : 0.35 - 0.13 * fraction((speed - 5) / 8)
+  const demand = turn * (0.24 + 0.76 * turn * turn) * lock * (1 - brakeReduction * s.brake)
+  const direction = Math.sign(rearSlip)
+  const frontDirection = Math.atan2(s.v + coupe.front * s.yaw, Math.max(3, speed))
+  // Anticipate oversteer from the difference between yaw rate and the
+  // fastest turn the tires can sustain. Never add lock into the slide.
+  const swing = -direction * s.yaw - limit / Math.max(4, speed)
+  const correction = fraction((excess + 0.13 * Math.max(0, swing)) / 0.085) * moving
+  // Ease off countersteer when the car has already started rotating back.
+  const damping = direction * s.yaw > 0 ? 0.16 : 0.08
+  const counter = input.hand
+    ? frontDirection + direction * (0.12 * excess + 0.08 * swing - 0.058)
+    : frontDirection - damping * s.yaw - direction * 0.08
+  const corrected = demand + direction * correction * Math.max(0, direction * (counter - demand))
+  // Limit scrub on turn-in but let the wheels unwind faster on release.
+  const frontSlip = (input.turn === 0 ? 0.3 : 0.135) + (1 - moving) * coupe.steer
+  const steer = Math.max(frontDirection - frontSlip, Math.min(frontDirection + frontSlip, corrected))
 
-  // Budget rear contact-patch grip for cornering before the axle breaks away.
-  // Keep the reserve while the wheel unwinds or the rear tires are still sliding.
-  const corner = fraction(Math.max(Math.abs(demand), Math.abs(s.steer)) / availableLock)
-  const activity = Math.max(corner * fraction(speed / 7), fraction(Math.abs(s.ay) / lateralLimit))
-  // Give the extra power back progressively as the driver unwinds the wheel.
-  const straight = 1 - Math.max(corner, activity, fraction(Math.abs(rearSlip) / 0.1))
-  // Allow thrust even at full lock, tapering it as speed or rear slip builds.
-  const turnBoost =
-    coupe.launchTurnBoost * fraction((6 - speed) / 3) * fraction((0.1 - Math.abs(rearSlip)) / 0.06)
-  const launchDrive = Math.max(straight, turnBoost)
-  const traction = profile.driveLimit - (profile.driveLimit - profile.cornerLimit) * activity
-  const drive = fraction(traction + 0.8 * slide) * (1 - fraction(excess / (0.075 + slide * 0.25)))
-  const rearBrake = 0.91 - 0.52 * Math.max(activity, fraction(excess / 0.05))
-  const handBrake = 0.999 - 0.7 * handAssist * fraction((Math.abs(rearSlip) - profile.handSlip) / 0.12)
+  // Keep a reserve for turning and reduce torque as the rear starts to slide.
+  const atSpeed = fraction((speed - 3) / 4)
+  const reserve = fraction(corner) * atSpeed
+  // Keep the car pulling away even with the wheels at full lock.
+  const launch = (1 - moving) * Math.abs(turn)
+  const traction = profile.traction + (sport.traction - profile.traction) * launch
+  const drive = traction * (1 - 0.72 * reserve) * (1 - fraction(excess / 0.06))
+  // Give steering priority on turn-in and restore front drive as the wheels straighten.
+  const frontReserve = Math.max(
+    reserve,
+    Math.abs(input.turn) * atSpeed,
+    fraction(Math.abs(frontDirection) * 2.2) * fraction((s.u - 1.5) / 4),
+  )
+  const frontDrive = traction * (1 - frontReserve) * 0.88
+  const rearBrake = 0.88 - 0.52 * reserve
+  const frontBrake = 0.94 - 0.72 * fraction((Math.abs(rearSlip) - 0.08) / 0.14)
+  const handBrake = Math.min(6 * s.handPressure, 0.43 + 0.56 * s.handPressure) * (1 - 0.93 * correction)
   return {
-    catchSpin,
-    steer: catchSpin ? 0 : steer,
-    rate: unwinding ? profile.returnRate : profile.turnRate,
+    turn,
+    steer: Math.max(-coupe.steer, Math.min(coupe.steer, steer)),
     drive,
-    straight,
-    launchDrive,
+    frontDrive,
+    frontBrake,
     rearBrake,
     handBrake,
-    lateralGrip,
-    release,
-    driftSustain: profile.driftSustain,
-    slideBlend,
   }
 }

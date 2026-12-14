@@ -201,7 +201,7 @@ export class Renderer {
     this.markIndex = 0
   }
   marks(s: Car) {
-    if (s.slip < 0.16 && s.rearSlip < 0.075) {
+    if (s.rearSlip < 0.115) {
       this.lastSlip = undefined
       return
     }

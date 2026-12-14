@@ -42,7 +42,7 @@ export class Race {
           side: a > 0 ? '↱ Derecha' : '↰ Izquierda',
           angle,
           sweeping,
-          cue: sweeping ? 7 : 5,
+          cue: 7,
           turn: Math.sign(a),
         })
       }

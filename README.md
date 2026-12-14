@@ -15,7 +15,7 @@ Pulsa "Correr" para salir en la calle de Hermosilla. Las flechas amarillas seña
 | W o ↑ | Acelerar |
 | S o ↓ | Frenar y luego dar marcha atrás |
 | A y D o ← y → | Girar |
-| Espacio | Freno de mano. Toca para cerrar la curva o mantén pulsado para hacer un trompo |
+| Espacio | Freno de mano. Mantén pulsado en curva para aumentar el derrape y suelta para recuperar el agarre |
 | R | Volver al último control válido |
 | T | Telemetría |
 | Rueda del ratón, + y - | Acercar y alejar la cámara, también con los botones bajo la pausa |
@@ -45,29 +45,21 @@ Abre "Mis circuitos" en la pantalla principal. Puedes seguir editando un borrado
 
 Los circuitos se guardan en IndexedDB, en el perfil del navegador y el origen desde el que juegas. La web pública y la versión local de "Jugar.cmd" (http://127.0.0.1:4174/) tienen bibliotecas independientes. Los circuitos se perderán si borras los datos del sitio o cierras una sesión privada. No hay sincronización entre equipos.
 
-## Conducción en la versión 0.3.3
+## Conducción en la versión 0.4.0
 
-Sport es el modo inicial. Elige Accesible en la portada si tienes poca experiencia con los juegos de carreras. También puedes cambiar el modo en la pantalla de pausa o al configurar un circuito.
+En Sport tú decides cuándo frenar. Para una esquina de 90°, prueba a entrar a unos 50 km/h. Suelta el freno, gira y vuelve a acelerar a medida que enderezas el coche. A más velocidad necesitarás más espacio para girar.
 
-En Accesible puedes mantener pulsado el acelerador. La frenada asistida sigue activa y ahora permite entrar en las esquinas de 90° a unos 45 km/h. Cuando aparezca "¡Ahora!", gira hacia el lado indicado. Si te desvías mucho, pulsa R para volver al último control. Sport y el laboratorio dejan en tus manos la frenada y la alineación con la carretera.
+Si estás empezando, elige Accesible. La ayuda ajusta la frenada según lo cerrada que sea la curva y te ayuda a mantener la trayectoria en las rectas. Cuando aparezca «¡Ahora!», deja de intervenir en los pedales. Gira hacia el lado indicado y acelera al salir. Si te desvías, pulsa R para volver al último control. Puedes cambiar de modo con Esc. En el laboratorio tú decides cuándo frenar en ambos modos.
 
-Puedes arrancar a fondo con las ruedas giradas. El coche gana velocidad de inmediato y modera el ángulo de dirección a medida que acelera. Suelta la dirección y mantén el gas para salir en recta con todo el empuje de primera. En recta sobre asfalto, el coche alcanza 30 km/h en menos de medio segundo y 100 km/h en unos 2,7 segundos en Sport y 2,9 en Accesible. Fuera del asfalto hay algo menos de tracción.
+Para practicar el derrape, entra en el laboratorio, acelera hasta unos 55 km/h y empieza a girar. Pulsa Espacio medio segundo para sacar un poco la trasera o mantenlo un segundo para cruzar más el coche. Suelta Espacio y abre la dirección al salir de la curva. En Accesible el contravolante interviene antes.
 
-Al frenar, el cambio reduce antes y el motor conserva mejor las revoluciones. Vuelve a dar gas al enderezar el coche para aprovechar el empuje extra. Dura hasta un segundo tras la curva y desaparece al recuperar la velocidad de entrada.
+Ambos modos usan el mismo modelo de dos ejes. Un toque corto de dirección sirve para corregir la trayectoria. Mantén la tecla pulsada para cerrar la curva. Las ruedas giran hasta 61° en maniobras y el ángulo máximo disminuye con la velocidad. El agarre lateral extra aumenta en las curvas rápidas para poder cerrarlas sin derrapar. Al tirar del freno de mano se reduce y, al soltarlo, vuelve a medida que el coche recupera la trayectoria.
 
-La cámara se aleja suavemente al ganar velocidad. A 60 km/h ves un 23 % más de pista en cada dirección que en parado. La cámara se acerca al frenar, también al usar el freno de mano. El ajuste automático respeta el zoom que elijas con el ratón o el teclado.
+Al acelerar, las ruedas delanteras ayudan a las traseras a transmitir la potencia al suelo. Su aportación disminuye al girar y vuelve a aumentar al enderezar el coche. Sobre asfalto, el coche pasa de 0 a 100 km/h en unos 2,8 segundos en Sport y 2,9 en Accesible. La frenada desde 100 km/h necesita unos 37 metros. Fuera del asfalto hay menos agarre y más resistencia a la rodadura.
 
-Las ruedas giran hasta 58° en maniobras. Para corregir la trayectoria, da un toque de dirección. Para derrapar, mantén la dirección y el gas al entrar en la curva. A unos 45-55 km/h prueba con medio segundo para una esquina de 90°. Levanta el pie para reducir la deriva o suelta la dirección cuando el morro apunte a la salida. El coche recupera el agarre por sí solo. Puedes enlazar curvas cambiando directamente de lado. El derrape se atenúa al arrancar y a velocidades altas.
+La cámara se aleja suavemente al ganar velocidad y se acerca al frenar. El ajuste automático respeta el zoom que elijas con el ratón o el teclado.
 
-Pulsa Esc para cambiar de perfil durante la carrera o en el laboratorio. El cambio se conserva al reiniciar la vuelta. Accesible anticipa el contravolante y reduce más el par al girar. Sport permite una deriva mayor antes de corregir. En ambos perfiles la dirección responde más deprisa y los frenos reservan agarre lateral al entrar en curva.
-
-Da un toque de Espacio al girar para cerrar la curva con el freno de mano. Si lo mantienes pulsado durante el derrape, las ayudas se retiran progresivamente y puedes hacer un trompo aunque sueltes la dirección. Prueba en el laboratorio a 60 km/h. En Sport las ayudas empiezan a retirarse a los 0,4 segundos y en Accesible a los 0,55.
-
-Si el coche ya está haciendo un trompo, suelta Espacio para cortar el giro. El coche conserva algo de inercia y puede seguir deslizando de lado o hacia atrás mientras recupera el agarre.
-
-Tras un toque corto de Espacio, mantén el acelerador para prolongar el derrape. Da toques de dirección hacia el interior para cerrar la curva o hacia el lado contrario para abrirla. Si quieres que la trasera recupere el agarre antes, suelta el acelerador. Sport permite sostener el derrape algo más que Accesible. El efecto se atenúa a velocidades muy bajas y muy altas.
-
-## Alcance de 0.3.3
+## Alcance de 0.4.0
 
 - Circuitos urbanos cerrados al tráfico. Se permiten ambos sentidos y se excluyen puentes y túneles de la ruta. El modelo es plano. Se interpretan vías y contornos simples, sin reconstrucción completa de relaciones multipolígono. Las alturas se comprimen y se estiman con una semilla cuando faltan datos. Pendientes los estilos regionales y los tejados detallados.
 - Modelo bicicleta con dos ejes, saturación combinada, transferencia longitudinal, motor y cambio automático simplificados. Los perfiles Accesible y Sport modifican la dirección y el par disponible. Sin simulación individual del bloqueo de cada rueda. Colisiones por impulso con edificios y barreras. Árboles decorativos.

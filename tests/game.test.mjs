@@ -3,9 +3,9 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { processData, generate, dist, blank, shift, dir } from '../src/geo.ts'
 import { sample } from '../src/query.ts'
-import { Terrain } from '../src/physics.ts'
+import { coupe, lateralGrip } from '../src/car.ts'
 import { Race, starting, samplePath } from '../src/race.ts'
-import { tick, step, spawn } from '../src/physics.ts'
+import { tick, step, spawn, Terrain } from '../src/physics.ts'
 import { wrap } from '../src/geo.ts'
 import { streetAssist } from '../src/assists.ts'
 import { streetLabels } from '../src/streets.ts'
@@ -99,8 +99,8 @@ test('Accesible completa Madrid con gas a fondo y una pulsación por giro', () =
       if (bend && press < 0 && race.progress(s) >= bend.distance - bend.cue) {
         assert.equal(race.upcoming(s, true), bend.side + ' · ¡Ahora!')
         press = frame + reaction
-        // A right-angle corner takes about half a second of keyboard input.
-        duration = Math.round(bend.angle * 19)
+        // Hold the steering for about 0.6 s through a 90° turn at 14 m/s.
+        duration = Math.round(bend.angle * 21 + 3)
         turn = bend.turn
       }
       const input = { ...straight, turn: press >= 0 && frame >= press && frame < press + duration ? turn : 0 }
@@ -118,6 +118,29 @@ test('Accesible completa Madrid con gas a fondo y una pulsación por giro', () =
     assert.equal(index, race.bends.length)
   }
 })
+test('Accesible conserva velocidad hasta el cruce y devuelve los pedales al avisar del giro', () => {
+  const race = new Race(track)
+  const start = starting(track)
+  const s = spawn(start, start.angle)
+  const bend = race.bends[0]
+  assert.ok(Math.abs(bend.angle - Math.PI / 2) < 0.1)
+  let slowed = false
+  for (let frame = 0; frame < 600; frame++) {
+    const controls = streetAssist(s, straight, race)
+    assert.ok(controls.brake <= 0.65)
+    if (controls.brake > 0) slowed = true
+    if (race.progress(s) >= bend.distance - bend.cue) {
+      assert.ok(slowed && s.u * 3.6 > 45 && s.u * 3.6 < 56)
+      assert.equal(controls.brake, 0)
+      assert.equal(controls.gas, 1)
+      return
+    }
+    const prev = { ...s }
+    tick(s, controls, terrain, 1)
+    race.advance(prev, s, step)
+  }
+  assert.fail('No se alcanzó el primer cruce')
+})
 test('La asistencia respeta el freno de mano y la dirección del jugador', () => {
   const race = new Race(track),
     start = starting(track)
@@ -125,6 +148,8 @@ test('La asistencia respeta el freno de mano y la dirección del jugador', () =>
   s.u = 30
   const manual = { ...straight, hand: true, turn: -1 }
   assert.deepEqual(streetAssist(s, manual, race), manual)
+  const braking = { ...straight, gas: 0, brake: 1, turn: -1 }
+  assert.deepEqual(streetAssist(s, braking, race), braking)
   const controls = streetAssist(s, { ...straight, turn: -1 }, race)
   assert.equal(controls.turn, -1)
   assert.ok(controls.brake > 0)
@@ -136,7 +161,7 @@ test('Aceleración, velocidad punta y distancia de frenada', () => {
     tick(s, straight, 'asphalt')
     t++
   }
-  assert.ok(t / 60 > 2.6 && t / 60 < 2.8)
+  assert.ok(t / 60 > 2.5 && t / 60 < 3)
   const fast = { ...s },
     from = s.x
   for (let i = 0; i < 600 && s.u > 0.3; i++) tick(s, { ...straight, gas: 0, brake: 1 }, 'asphalt')
@@ -173,25 +198,29 @@ test('Estabilidad en reposo y en giro a baja velocidad', () => {
   for (let i = 0; i < 300; i++) tick(s, { ...straight, gas: 0, turn: 1 }, 'asphalt')
   assert.equal(s.u, 0)
   assert.equal(s.angle, 0)
-  for (let i = 0; i < 600; i++) tick(s, { ...straight, gas: s.u < 4 ? 0.06 : 0, turn: 1 }, 'asphalt')
-  assert.ok(s.u / s.yaw > 1.5 && s.u / s.yaw < 1.8)
+  for (let i = 0; i < 600; i++) tick(s, { ...straight, gas: s.u < 4 ? 0.045 : 0, turn: 1 }, 'asphalt')
+  assert.ok(s.u > 2 && s.u < 4)
+  const radius = (coupe.front + coupe.rear) / Math.tan(coupe.steer)
+  assert.ok(Math.abs(s.u / s.yaw - radius) < 0.2)
 })
-for (const [mode, assist, minSlip, maxSlip] of [
-  ['Sport', 0.35, 0.25, 0.33],
-  ['Accesible', 1, 0.145, 0.25],
+for (const [mode, assist] of [
+  ['Sport', 0.35],
+  ['Accesible', 1],
 ]) {
-  test(mode + ' reduce la fuerza trasera con el freno de mano y permite recuperar agarre', () => {
+  test(mode + ' reparte el agarre entre frenada y giro dentro del límite de cada eje', () => {
     const s = spawn(zero, 0)
-    s.u = 13
-    const handbrake = { ...straight, gas: 0, turn: 0.2, hand: true }
-    // Measure the initial loss of grip before the drift assist intervenes.
-    for (let i = 0; i < 15; i++) tick(s, handbrake, 'asphalt', assist)
-    assert.ok(s.slip > 0.3 && Math.abs(s.ry) < 500)
-    for (let i = 15; i < 25; i++) tick(s, handbrake, 'asphalt', assist)
-    assert.ok(Math.abs(s.ar) > minSlip && Math.abs(s.ar) < maxSlip)
-    assert.ok(Math.abs(s.ry) > 1500)
-    for (let i = 0; i < 240; i++) tick(s, { ...straight, gas: 0 }, 'asphalt', assist)
-    assert.ok(s.slip < 0.02)
+    s.u = 16
+    for (let frame = 0; frame < 90; frame++) {
+      const prev = { ...s }
+      tick(s, { ...straight, turn: 1, hand: frame >= 15 && frame < 70 }, 'asphalt', assist)
+      const lateralMu = 1.22 * lateralGrip(Math.abs(prev.u), s.handPressure, prev.rearSlip)
+      assert.ok(Math.abs(s.fy) <= lateralMu * s.load)
+      assert.ok(Math.abs(s.ry) <= lateralMu * (coupe.mass * 9.81 - s.load))
+      if (frame === 45) {
+        assert.ok(s.load > (coupe.mass * 9.81 * coupe.rear) / (coupe.front + coupe.rear) && s.ax < 0)
+        assert.ok(s.rearSlip > prev.rearSlip)
+      }
+    }
   })
 }
 test('Una pared detiene el vehículo a alta velocidad', () => {

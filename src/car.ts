@@ -8,25 +8,25 @@ export const coupe = {
   ratios: [3.54, 2.13, 1.48, 1.14, 0.91, 0.76],
   final: 4.05,
   torque: 315,
+  lowSpeedTorque: 530,
   drag: 0.39,
-  steer: (58 * Math.PI) / 180,
-  driveGrip: 1.28,
-  accelerationBoost: 0.26,
-  launchBoost: 1.15,
-  launchTurnBoost: 0.75,
-  launchYawRate: 1.27, // rad/s at full lock
-  exitBoost: 0.9,
-  downshiftRpm: 6060,
-  lowSpeedGrip: 1.9,
-  lateralGrip: 4.25,
-  rearGripBias: 1.24,
-  rearStiffness: 108000,
-  slideStiffness: 29000,
-  // Width of the compliant part of the rear tire curve (rad) and rates (rad/s).
-  slideThreshold: 0.47,
-  slideCoast: 0.32,
-  slidePower: 0.11,
-  slideBuild: 1.65,
-  slideRecovery: 2.4,
-  brakes: 12500,
+  steer: (61 * Math.PI) / 180,
+  downshiftRpm: 5900,
+  frontStiffness: 110000, // N/rad per axle
+  rearStiffness: 164000,
+  brakes: 14500,
+}
+
+// The steering aid and tire model share this grip curve. Add lateral
+// grip on fast bends, with a lower limit when the handbrake is pulled.
+export function lateralGrip(speed: number, handPressure = 0, rearSlip = 0) {
+  const ramp = (start: number, end: number) => Math.min(1, Math.max(0, (speed - start) / (end - start)))
+  const fast = ramp(14, 25)
+  const corner = 3.7 + 1.7 * ramp(9, 15) + 4 * fast
+  const drift = 0.9 + 0.65 * fast
+  // Blend grip back in as the tires line up, even if the driver has
+  // already released the handbrake mid-slide.
+  const sliding = Math.max(0, (rearSlip - 0.1) / 0.2)
+  const extra = corner + (drift - corner) * Math.min(1, Math.max(handPressure / 0.1, sliding))
+  return 1 + extra * ramp(4.25, 10)
 }

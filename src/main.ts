@@ -83,7 +83,7 @@ function reset() {
   debug = lab
 }
 const accessibleHelp =
-  'Si estás empezando en los juegos de carreras, Accesible frena antes de las curvas y te ayuda a enderezar el coche.'
+  'Si estás empezando, Accesible te ayuda a frenar al acercarte a las curvas y a enderezar el coche. Cuando veas «¡Ahora!», gira y controla los pedales.'
 function updateProfiles() {
   el('sport').setAttribute('aria-pressed', String(assist !== 1))
   el('accessible').setAttribute('aria-pressed', String(assist === 1))
@@ -118,7 +118,7 @@ function pause(done = false) {
     'result',
     done
       ? 'Total ' + time(race.time) + ' · Mejor vuelta ' + time(race.best)
-      : 'Si vas muy rápido, frena con ↓ antes de la curva. Al girar, da un toque de freno de mano (Espacio) para derrapar y apuntar antes hacia la salida.\nR para recolocar · T para telemetría · Rueda del ratón o + y − para el zoom.',
+      : 'Frena con ↓ antes de girar. Para derrapar, mantén Espacio en la curva y suéltalo para recuperar el agarre.\nR para recolocar · T para telemetría · Rueda del ratón o + y − para el zoom.',
   )
   el('resume').hidden = done
   el('profileLabel').hidden = done
@@ -244,7 +244,7 @@ function hud() {
         : race.time < 1.5
           ? '↑ Acelera · ↓ Frena · ← → Gira · T Telemetría'
           : race.time < 9
-            ? 'Si vas muy rápido, frena con ↓ antes de girar.\nToca Espacio (freno de mano) al girar para derrapar y apuntar antes a la salida.'
+            ? 'Frena con ↓ antes de girar.\nMantén Espacio para derrapar más y suéltalo para recuperar el agarre.'
             : '',
   )
   const f = (x: number) => x.toFixed(2)

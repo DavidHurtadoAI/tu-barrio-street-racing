@@ -45,7 +45,7 @@ export class Engine {
     if (!this.ctx) return
     const t = this.ctx.currentTime
     this.volume!.gain.setTargetAtTime(s && this.enabled ? 0.026 + 0.063 * s.gas : 0, t, 0.045)
-    const scrub = s && this.enabled ? Math.max(0, s.slip - 0.105, s.rearSlip - 0.065) : 0
+    const scrub = s && this.enabled ? Math.max(0, s.slip - 0.15, s.rearSlip - 0.1) : 0
     this.skid!.gain.setTargetAtTime(Math.min(0.2, scrub * 0.55), t, 0.045)
     if (s) this.voices.forEach((v, i) => v.frequency.setTargetAtTime(s.rpm / (i ? 30 : 60), t, 0.035))
   }

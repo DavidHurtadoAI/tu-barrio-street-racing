@@ -10,7 +10,6 @@ function approachCorner(assist) {
   const s = spawn({ x: 0, y: 0 }, 0)
   for (let i = 0; i < 240 && kmh(s) < 60; i++) tick(s, gas, 'asphalt', assist)
   assert.ok(kmh(s) >= 60)
-  assert.equal(s.recovery, 0)
   return s
 }
 
@@ -18,43 +17,37 @@ for (const [mode, assist] of [
   ['Sport', sportAssist],
   ['Accesible', 1],
 ]) {
-  for (const [scenario, frames, handFrames, brake, deadline] of [
-    ['el acelerador a fondo', 30, 0, 0, 33],
-    ['toque de freno de mano', 36, 12, 0, 33],
-    ['freno de mano soltado antes del trompo', 42, 30, 0, 48],
-    ['freno de pie', 45, 0, 1, 40],
+  for (const [scenario, frames, hand, brake, deadline] of [
+    ['el acelerador a fondo', 60, false, 0, 30],
+    ['un toque de freno de mano', 15, true, 0, 30],
+    ['el freno de mano sostenido', 75, true, 0, 55],
+    ['el freno de pie', 45, false, 1, 55],
   ]) {
     test(mode + ' recupera los 60 km/h tras girar con ' + scenario, () => {
       const s = approachCorner(assist)
       for (let i = 0; i < frames; i++) {
-        tick(s, { turn: 1, hand: i < handFrames, brake, gas: 1 - brake }, 'asphalt', assist)
-        assert.ok(s.rpm > 3600)
+        tick(s, { turn: 1, hand, brake, gas: 1 - brake }, 'asphalt', assist)
+        assert.ok(s.rpm >= 900 && s.gear >= 1)
       }
-      assert.equal(s.gear, 1)
-      const angle = (s.angle * 180) / Math.PI
-      assert.ok(angle > (brake ? 55 : 75) && angle < 108)
-      assert.ok(kmh(s) < 55)
-      for (let i = 0; i < deadline; i++) tick(s, gas, 'asphalt', assist)
-      assert.ok(kmh(s) >= 60)
+      assert.ok(s.angle > 0.05 && s.u > 0)
+      if (hand || brake) assert.ok(kmh(s) < 60)
+      const exit = s.angle
+      for (let i = 0; i < deadline; i++) {
+        tick(s, gas, 'asphalt', assist)
+        assert.ok(Math.abs(s.angle - exit) < 0.25)
+      }
+      assert.ok(kmh(s) >= 60 && s.rearSlip < 0.02)
     })
   }
 }
 
-test('El empuje de salida requiere gas y cesa al recuperar la velocidad de entrada', () => {
+test('El coche no gana velocidad por soltar el freno de mano sin dar gas', () => {
   const s = approachCorner(sportAssist)
-  for (let i = 0; i < 30; i++) tick(s, { ...gas, turn: 1 }, 'asphalt')
-  assert.ok(s.recovery > 0 && kmh(s) < s.entrySpeed * 3.6)
-  const checkNoBoost = (input) => {
-    const active = { ...s }
-    const inactive = { ...s, entrySpeed: 0 }
-    tick(active, input, 'asphalt')
-    tick(inactive, input, 'asphalt')
-    assert.equal(active.u, inactive.u)
+  for (let i = 0; i < 60; i++) tick(s, { ...gas, turn: 1, hand: true, gas: 0 }, 'asphalt')
+  const speed = kmh(s)
+  for (let i = 0; i < 90; i++) {
+    tick(s, { ...gas, gas: 0 }, 'asphalt')
+    assert.ok(kmh(s) <= speed)
   }
-  checkNoBoost({ ...gas, gas: 0 })
-  for (let i = 0; i < 36; i++) tick(s, gas, 'asphalt')
-  assert.ok(s.recovery > 0 && kmh(s) >= s.entrySpeed * 3.6)
-  checkNoBoost(gas)
-  for (let i = 0; i < 60; i++) tick(s, gas, 'asphalt')
-  assert.equal(s.recovery, 0)
+  assert.ok(Math.abs(s.yaw) < 0.05)
 })
